@@ -17,9 +17,10 @@
 <script>try{var t=localStorage.getItem("theme");if(!t&&matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{--bg:#f5f5f7;--fg:#1d1d1f;--mute:#6e6e73;--card:#fff;--line:#d2d2d7;
---m1:#ff6a3d;--m2:#ff2d55;--d1:#0a84ff;--d2:#5e5ce6;--acc1:var(--d1);--acc2:var(--d2)}
-.mgmt{--acc1:var(--m1);--acc2:var(--m2)}
-:root[data-theme=dark]{--bg:#000;--fg:#f5f5f7;--mute:#a1a1a6;--card:#161618;--line:#3a3a3c;color-scheme:dark}
+--m1:#ff6a3d;--m2:#ff2d55;--d1:#0a84ff;--d2:#5e5ce6;--acc1:var(--d1);--acc2:var(--d2);--acct:#0b63d1}
+.mgmt{--acc1:var(--m1);--acc2:var(--m2);--acct:#c2410c}
+:root[data-theme=dark] .mgmt{--acct:var(--m1)}
+:root[data-theme=dark]{--acct:var(--acc1);--bg:#000;--fg:#f5f5f7;--mute:#a1a1a6;--card:#161618;--line:#3a3a3c;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--fg);font:17px/1.47 Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -142,7 +143,7 @@ h2{font-size:clamp(36px,7vw,72px);font-weight:800;letter-spacing:-.045em;line-he
 .more{position:absolute;right:20px;bottom:20px;width:34px;height:34px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:22px;font-weight:400;}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:16px}
-.chip{font-size:12px;font-weight:600;padding:5px 11px;border-radius:980px;background:color-mix(in srgb,var(--acc1) 14%,transparent);color:var(--acc1)}
+.chip{font-size:12px;font-weight:600;padding:5px 11px;border-radius:980px;background:color-mix(in srgb,var(--acc1) 14%,transparent);color:var(--acct)}
 .fade{animation:cardIn .7s cubic-bezier(.2,.7,.2,1) both}
 @keyframes cardIn{from{opacity:0;transform:translateY(30px) scale(.97)}}
 
@@ -202,6 +203,13 @@ h2{font-size:clamp(36px,7vw,72px);font-weight:800;letter-spacing:-.045em;line-he
 @keyframes shim{from{background-position:100% 0}to{background-position:-150% 0}}
 .road .step{display:grid;grid-template-columns:12px 1fr auto;column-gap:12px}
 
+/* focus clavier, cibles tactiles, ancres */
+:focus-visible{outline:3px solid var(--acct);outline-offset:3px;border-radius:8px}
+.card:focus-visible{border-radius:28px}
+nav a:focus-visible,.btn:focus-visible,.tile:focus-visible,.copy:focus-visible{outline-offset:2px}
+section.wrap,footer{scroll-margin-top:56px}
+body.lock{overflow:hidden}
+.card:active{transform:scale(.99)}
 /* sheet */
 #sheet{position:fixed;inset:0;z-index:100;display:grid;place-items:end center;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s,visibility 0s .35s}
 #sheet.open{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
@@ -212,7 +220,7 @@ h2{font-size:clamp(36px,7vw,72px);font-weight:800;letter-spacing:-.045em;line-he
 #sheet .meta{color:var(--mute);margin:6px 0 18px;font-weight:500}
 .ah{font-size:20px;font-weight:800;letter-spacing:-.03em;margin:24px 0 6px}.ap{color:var(--mute);font-size:16px}
 #sheet li{margin:0 0 10px 18px}
-#close{position:sticky;top:0;float:right;z-index:2;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:0;background:var(--line);color:var(--fg);cursor:pointer;transition:background .2s,transform .2s}
+#close{position:sticky;top:0;float:right;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--line);color:var(--fg);cursor:pointer;transition:background .2s,transform .2s}
 #close svg{display:block;width:16px;height:16px;pointer-events:none}
 #close:hover{background:color-mix(in srgb,var(--fg) 14%,var(--line))}
 #close:active{transform:scale(.92)}
@@ -223,7 +231,7 @@ footer .mail{display:inline-block;margin-top:22px;font-size:clamp(20px,4vw,30px)
 footer .s{color:var(--mute);margin-top:40px;font-size:13px}
 
 /* bouton thème */
-.tbtn{border:0;background:none;color:var(--fg);font-size:15px;cursor:pointer;margin-left:16px;opacity:.8;width:28px;height:28px;border-radius:50%;transition:background .2s,transform .3s}
+.tbtn{border:0;background:none;color:var(--fg);font-size:15px;cursor:pointer;margin-left:12px;opacity:.8;width:40px;height:40px;border-radius:50%;transition:background .2s,transform .3s}
 .tbtn:hover{background:color-mix(in srgb,var(--fg) 10%,transparent);transform:rotate(-20deg)}
 /* reflet qui suit la souris */
 .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--acc1) 13%,transparent),transparent 60%)}
@@ -247,7 +255,7 @@ footer .s{color:var(--mute);margin-top:40px;font-size:13px}
 .tr .cv{width:34px;height:34px;border-radius:7px}
 .tr .nm{min-width:0}.tr .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr .nm span{font-size:12px;color:var(--mute)}
 .tr .nt{font-weight:800;font-size:16px;letter-spacing:-.02em}
-.tr .own{font-size:10px;font-weight:700;color:var(--acc1);display:block;text-align:right}
+.tr .own{font-size:10px;font-weight:700;color:var(--acct);display:block;text-align:right}
 .styles{display:grid;gap:7px}
 .sty{display:grid;grid-template-columns:88px 1fr 66px;gap:10px;align-items:center;border:0;background:none;color:var(--fg);font:500 13px Inter;padding:5px 6px;border-radius:10px;cursor:pointer;text-align:left;transition:background .2s,opacity .2s}
 .sty:hover{background:color-mix(in srgb,var(--acc1) 8%,transparent)}
@@ -263,7 +271,7 @@ footer .s{color:var(--mute);margin-top:40px;font-size:13px}
 .skel{height:14px;border-radius:7px;margin:8px 0;background:linear-gradient(90deg,var(--line) 0 40%,color-mix(in srgb,var(--line) 40%,transparent) 50%,var(--line) 60%);background-size:250% 100%;animation:shim 1.4s linear infinite;opacity:.6}
 /* fiche : navigation */
 .snav{display:flex;justify-content:space-between;gap:10px;margin-top:30px;padding-top:18px;border-top:1px solid var(--line)}
-.snav button{border:0;background:color-mix(in srgb,var(--acc1) 10%,transparent);color:var(--acc1);font:600 14px Inter;padding:10px 16px;border-radius:980px;cursor:pointer;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snav button{border:0;background:color-mix(in srgb,var(--acc1) 10%,transparent);color:var(--acct);font:600 14px Inter;padding:10px 16px;border-radius:980px;cursor:pointer;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .snav button:hover{background:color-mix(in srgb,var(--acc1) 18%,transparent)}
 .snav button:disabled{visibility:hidden}
 /* copier l'e-mail */
@@ -313,7 +321,7 @@ section.wrap+section.wrap{padding-top:40px}
 .bside{text-align:center;font-size:13px;color:var(--mute);margin-top:12px}
 .bside b{color:var(--fg)}
 .next{margin-top:14px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--acc1) 8%,transparent);font-size:14px;text-align:left}
-.next small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--acc1);margin-bottom:3px}
+.next small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--acct);margin-bottom:3px}
 .skills{display:grid;gap:14px}
 .sk{display:grid;grid-template-columns:110px 1fr 104px;gap:12px;align-items:center;font-weight:700;font-size:15px}
 .sk .tr2{height:10px;border-radius:5px;background:color-mix(in srgb,var(--line) 60%,transparent);overflow:hidden}
@@ -324,7 +332,7 @@ section.wrap+section.wrap{padding-top:40px}
 .acq{margin-top:22px;display:grid;gap:6px}
 .acq p{font-size:13px;font-weight:700;margin-bottom:4px}
 .acq div{display:grid;grid-template-columns:62px 1fr;gap:10px;font-size:14px;color:var(--mute);animation:cardIn .5s both}
-.acq time{font-weight:700;color:var(--acc1);font-size:12px;padding-top:2px}
+.acq time{font-weight:700;color:var(--acct);font-size:12px;padding-top:2px}
 .acq a{color:var(--fg)}
 .phz{display:flex;gap:4px;margin-top:22px}
 .phz div{flex:1;min-width:0}
@@ -337,7 +345,7 @@ section.wrap+section.wrap{padding-top:40px}
 .nts{display:flex;flex-wrap:wrap;gap:5px;margin-left:122px}
 .nts span,.legend2 span{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:980px}
 .nt-a{color:#fff;background:linear-gradient(90deg,var(--acc1),var(--acc2))}
-.nt-c{color:var(--acc1);box-shadow:inset 0 0 0 1.5px var(--acc1);background:color-mix(in srgb,var(--acc1) 8%,transparent);animation:pulseb 2s ease-in-out infinite}
+.nt-c{color:var(--acct);box-shadow:inset 0 0 0 1.5px var(--acc1);background:color-mix(in srgb,var(--acc1) 8%,transparent);animation:pulseb 2s ease-in-out infinite}
 @keyframes pulseb{50%{background:color-mix(in srgb,var(--acc1) 18%,transparent)}}
 .nt-v{color:var(--mute);background:color-mix(in srgb,var(--line) 45%,transparent)}
 .legend2{display:flex;justify-content:center;gap:6px;margin-top:16px}
@@ -443,8 +451,8 @@ const DATA={
 data:[
  {id:"disco",w:"w3",k:"Projet personnel · 2024 – en cours",t:"Ma collection d'albums, analysée.",p:"Une centaine d'albums alimentés par mes écoutes Apple Music. Notes, classements et mise à jour automatique.",term:1,
   meta:"Excel, IA, Python, Power BI · 2024 – en cours",li:["Base d'une centaine d'albums alimentée par mes données d'écoute Apple Music.","Notes et classements : chaque album est noté, classé par artiste et par genre, puis mis à jour sans ressaisie.","Mise à jour automatique de la collection par un bot Python piloté par l'IA.","Visualisation de la collection dans Power BI : tableaux de bord et indicateurs.","Bot Python écrit avec l'appui de l'IA ; règles et logique définies par moi, code testé et ajusté."],chips:["Excel","IA","Python","Power BI"],repo:"https://github.com/hbenguemalet/Excel_Melorata"},
- {id:"arta",w:"w3",k:"Alternance · data produit",viz:"grid",t:"Artapisserie.fr",p:"Assistant chef de produit : un catalogue e-commerce piloté par les chiffres (prix, ventes, déstockage).",big:25000,unit:"produits",
-  meta:"Assistant chef de produit · alternance · depuis janvier 2026",blocs:[["Des prix alignés sur le marché.", "Mise à jour tarifaire à partir d'un benchmark concurrentiel : je relève les prix de la concurrence, je les compare aux nôtres et je propose les ajustements."], ["Un catalogue suivi de la première à la dernière vente.", "Suivi du cycle de vie produit à partir des ventes, des prix et du déstockage, pour guider les décisions de mise en avant et de sortie."], ["Un plan d'assortiment qui s'appuie sur les chiffres.", "Veille concurrentielle et analyse des résultats pour orienter les choix d'assortiment."]],chips:["E-commerce","Données produits","PrestaShop"]},
+ {id:"arta",w:"w3",k:"Alternance · data produit",viz:"grid",t:"Artapisserie.fr",p:"Excel au quotidien pour calculer les nouveaux tarifs. Assistant chef de produit : un catalogue e-commerce piloté par les chiffres (prix, ventes, déstockage).",big:25000,unit:"produits",
+  meta:"Assistant chef de produit · alternance · depuis janvier 2026",blocs:[["Excel au quotidien.", "Excel est mon outil de travail pour calculer les nouveaux tarifs, comparer nos prix à ceux de la concurrence et suivre le catalogue."], ["Des prix alignés sur le marché.", "Mise à jour tarifaire à partir d'un benchmark concurrentiel : je relève les prix de la concurrence, je les compare aux nôtres et je propose les ajustements."], ["Un catalogue suivi de la première à la dernière vente.", "Suivi du cycle de vie produit à partir des ventes, des prix et du déstockage, pour guider les décisions de mise en avant et de sortie."], ["Un plan d'assortiment qui s'appuie sur les chiffres.", "Veille concurrentielle et analyse des résultats pour orienter les choix d'assortiment."]],chips:["Excel","E-commerce","Données produits","PrestaShop"]},
  {id:"live",w:"w6",k:"En direct · GitHub",t:"Ma collection, en chiffres.",p:"Ces chiffres sont lus à l'instant dans les fichiers CSV que mon bot publie sur GitHub. Clique sur un style pour filtrer le classement.",live:1,
   meta:"Modèle en étoile publié par le bot · lu en direct par cette page",li:["Le bot Python régénère après chaque mise à jour un modèle en étoile : <b>dim_artiste</b>, <b>dim_album</b>, <b>fait_son</b> et <b>pont_featuring</b>.","Cette page lit ces CSV directement sur GitHub, sans serveur : jointures, moyennes et classements sont calculés dans le navigateur.","Le classement ne retient que les albums avec au moins 5 titres notés, pour éviter qu'un album noté sur un seul titre passe en tête.","Les mêmes fichiers alimentent le tableau de bord Power BI."],chips:["CSV","Modèle en étoile","JavaScript","Power BI"],repo:"https://github.com/hbenguemalet/Excel_Melorata/tree/main/powerbi"}
 ],
@@ -463,15 +471,15 @@ const ALL=[...DATA.data,...DATA.boot,...DATA.mgmt];
 
 /* ---------- rendu des cartes ---------- */
 function carte(it,i){return`
-   <article class="card ${it.w} fade" style="animation-delay:${i*80}ms" data-id="${it.id}" id="${it.id}">
+   <article class="card ${it.w} fade" style="animation-delay:${i*80}ms" data-id="${it.id}" id="${it.id}"${it.live||it.boot?"":` tabindex="0" role="button" aria-label="Voir le détail : ${it.t.replace(/"/g,"")}"`}>
     <span class="k">${it.k}</span><h3>${it.t}</h3>${it.p?`<p>${it.p}</p>`:""}
     ${it.big!=null?`<div class="big grad"><span class="count" data-to="${it.big}" ${it.viz==="grid"?"data-sync=1":""}>0</span><small>${it.unit}</small></div>`:""}
     ${it.bigTxt?`<div class="big grad">${it.bigTxt}<small>${it.unit}</small></div>`:""}
-    ${it.term?`<div class="term" aria-label="Exemple de requête SQL"><div class="dots"><i></i><i></i><i></i></div><span class="code"></span><span class="caret"></span></div>`:""}
+    ${it.term?`<div class="term" role="img" aria-label="Exemple de requête SQL"><div class="dots"><i></i><i></i><i></i></div><span class="code"></span><span class="caret"></span></div>`:""}
     ${it.viz?`<div class="viz" data-viz="${it.viz}"></div>`:""}
     ${it.live?`<div class="live nosheet" data-live><div class="skel" style="width:60%"></div><div class="skel"></div><div class="skel" style="width:80%"></div></div>`:""}
     ${it.boot?`<div class="nosheet" data-boot><div class="skel" style="width:60%"></div><div class="skel"></div></div>`:""}
-    <span class="more">+</span>
+    <span class="more" aria-hidden="true">+</span>
    </article>`}
 function countUp(el){const to=+el.dataset.to,t0=performance.now(),d=1400;
   const f=n=>{const k=cl((n-t0)/d),v=Math.round(to*(1-Math.pow(1-k,4)));el.textContent=v.toLocaleString("fr-FR");if(k<1)requestAnimationFrame(f)};
@@ -612,7 +620,7 @@ idle(()=>getLive().then(D=>{$("k-alb").textContent=D.al.length;
 
 /* ---------- fiche détail ---------- */
 let sheetId=null,sheetFrom=null;
-function showSheet(){if(!$("sheet").classList.contains("open")){sheetFrom=document.activeElement;$("sheet").classList.add("open")}$("close").focus({preventScroll:true})}
+function showSheet(){if(!$("sheet").classList.contains("open")){sheetFrom=document.activeElement;$("sheet").classList.add("open");document.body.classList.add("lock")}$("close").focus({preventScroll:true})}
 async function openSheet(id){const it=ALL.find(x=>x.id===id);if(!it)return;sheetId=id;$("sheet").querySelector(".in").classList.remove("is-ct");
   const i=ALL.indexOf(it),pv=ALL[i-1],nx=ALL[i+1];
   $("sprev").disabled=!pv;$("snext").disabled=!nx;$("sprev").textContent=pv?"← "+pv.t:"";$("snext").textContent=nx?nx.t+" →":"";
@@ -622,8 +630,8 @@ async function openSheet(id){const it=ALL.find(x=>x.id===id);if(!it)return;sheet
   if(it.boot){try{const B=await getBoot();li=B.competences.map(c=>`<b>${esc(c.nom)}</b> : ${[c.acquis.length?"acquis : "+c.acquis.map(esc).join(", "):"",c.en_cours.length?"en cours : "+c.en_cours.map(esc).join(", "):"",c.a_venir.length?"à venir : "+c.a_venir.map(esc).join(", "):""].filter(Boolean).join(" ; ")}.`)}catch(e){}}
   $("sheetBody").innerHTML=`<h3>${it.t}</h3><p class="meta">${it.meta}</p>${it.blocs?it.blocs.map(b=>`<h4 class="ah">${b[0]}</h4><p class="ap">${b[1]}</p>`).join(""):`<ul>${li.map(l=>`<li>${l}</li>`).join("")}</ul>`}<div class="chips">${it.chips.map(c=>`<span class="chip">${c}</span>`).join("")}</div>${it.repo?`<a class="btn d" style="display:inline-block;margin-top:22px;text-decoration:none" href="${it.repo}" rel="noopener">Voir le code sur GitHub ↗</a>`:""}`;
   $("sheet").querySelector(".in").classList.toggle("mgmt",DATA.mgmt.includes(it));
-  showSheet()}
-function openContact(){sheetId="contact";$("sheet").querySelector(".in").classList.add("is-ct");$("sprev").disabled=$("snext").disabled=true;
+  $("sheet").querySelector(".in").setAttribute("aria-label",it.t);showSheet()}
+function openContact(){sheetId="contact";$("sheet").querySelector(".in").classList.add("is-ct");$("sheet").querySelector(".in").setAttribute("aria-label","Me contacter");$("sprev").disabled=$("snext").disabled=true;
   $("sheet").querySelector(".in").classList.remove("mgmt");$("sheet").querySelector(".in").scrollTop=0;
   const sujet=encodeURIComponent("Alternance data · contact depuis votre portfolio");
   $("sheetBody").innerHTML=`<div class="ct"><h3>Me <span>contacter.</span></h3><p class="meta">Je cherche une alternance data (data analyst, BI) à Lille ou Paris pour la rentrée 2027. Je réponds vite.</p>
@@ -635,10 +643,15 @@ function openContact(){sheetId="contact";$("sheet").querySelector(".in").classLi
    </div><p class="meta" style="margin-top:18px">Saint-Amand-les-Eaux, Hauts-de-France · permis B, véhiculé</p></div>`;
   $("copy2").onclick=async()=>{const b=$("copy2");try{await navigator.clipboard.writeText("hugo.benguemalet@gmail.com");b.classList.add("ok");b.querySelector("small").textContent="Adresse copiée ✓"}catch(e){b.querySelector("small").textContent="hugo.benguemalet@gmail.com"}};
   showSheet()}
-function closeSheet(){if(!$("sheet").classList.contains("open"))return;$("sheet").classList.remove("open");sheetId=null;history.replaceState(null,"",location.pathname);if(sheetFrom&&sheetFrom.focus){sheetFrom.focus({preventScroll:true});sheetFrom=null}}
+function closeSheet(){if(!$("sheet").classList.contains("open"))return;$("sheet").classList.remove("open");document.body.classList.remove("lock");sheetId=null;history.replaceState(null,"",location.pathname);if(sheetFrom&&sheetFrom.focus){sheetFrom.focus({preventScroll:true});sheetFrom=null}}
 $("sheet").onclick=e=>{if(e.target.id==="sheet"||e.target.closest("#close"))closeSheet()};
 addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet();
-  if(sheetId&&(e.key==="ArrowRight"||e.key==="ArrowLeft")){const b=$(e.key==="ArrowRight"?"snext":"sprev");if(!b.disabled)b.click()}});
+  if(sheetId&&e.key==="Tab"){const f=[...$("sheet").querySelectorAll("button:not(:disabled),a[href]")];if(f.length){const a=f[0],z=f[f.length-1];
+    if(!$("sheet").contains(document.activeElement)){e.preventDefault();a.focus()}
+    else if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}
+    else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}}
+  const cd=e.target.closest&&e.target.closest(".card[role=button]");if(cd&&e.target===cd&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openSheet(cd.dataset.id)}
+  if(sheetId&&sheetId!=="contact"&&(e.key==="ArrowRight"||e.key==="ArrowLeft")){const b=$(e.key==="ArrowRight"?"snext":"sprev");if(!b.disabled)b.click()}});
 document.addEventListener("click",e=>{
   const ct=e.target.closest('a[href="#contact"]');if(ct&&!ct.closest("footer")){e.preventDefault();openContact();return}
   if(e.target.closest(".nosheet"))return;const c=e.target.closest(".card");if(c)openSheet(c.dataset.id)});
