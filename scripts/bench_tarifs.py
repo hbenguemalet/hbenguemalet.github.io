@@ -19,7 +19,11 @@ CARTES = {
     "RTX 3090 (occasion)": ("rtx 3090", lambda n: "3090" in n),
     "RTX 5070 Ti": ("rtx 5070 ti", lambda n: "5070 ti" in n),
     "RTX 5080": ("rtx 5080", lambda n: re.search(r"rtx 5080", n)),
+    "RX 9060 XT 16 Go": ("rx 9060 xt", lambda n: "9060 xt" in n and re.search(r"16 ?(g|go)\b", n)),
+    "RX 9070": ("rx 9070", lambda n: re.search(r"9070(?! ?xt)", n)),
     "RX 9070 XT": ("rx 9070 xt", lambda n: "9070 xt" in n),
+    "RX 7900 XT": ("rx 7900 xt", lambda n: re.search(r"7900 xt(?!x)", n)),
+    "RX 7900 XTX": ("rx 7900 xtx", lambda n: "7900 xtx" in n),
     "RTX 5090": ("rtx 5090", lambda n: re.search(r"rtx 5090", n)),
 }
 
@@ -116,7 +120,7 @@ def main():
                     break
                 rows += got
                 time.sleep(1.5)
-            sel = [r for r in rows if re.search(r"geforce|radeon|\brx ?9070", r[0].lower()) and not BAD.search(r[0]) and r[1] >= 250 and ok(re.sub(r"\s+", " ", r[0].lower()))]
+            sel = [r for r in rows if re.search(r"geforce|radeon|\brx ?(9060|9070|7900)", r[0].lower()) and not BAD.search(r[0]) and r[1] >= 250 and ok(re.sub(r"\s+", " ", r[0].lower()))]
             dedup = {r[3]: r for r in sel}.values()
             stock = sorted((r for r in dedup if r[2]), key=lambda r: r[1])
             allp = sorted(dedup, key=lambda r: r[1])
