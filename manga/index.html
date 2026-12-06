@@ -115,6 +115,9 @@ async function doSearch(){
   try{const d=await ani(`query($s:String){Page(perPage:15){media(search:$s,type:MANGA,sort:SEARCH_MATCH){${MEDIA}}}}`,{s:q});
     let l=d.Page.media.map(toManga),src='';
     if(!l.length){try{l=(await mdList(q)).map(mdToManga);src=' · MangaDex'}catch{}}
+    if(!l.length){try{l=(await jikanList(q)).map(jikanToManga);src=' · MyAnimeList'}catch{}}
+    if(!l.length){try{const r=await fetch('https://api.mangaupdates.com/v1/series/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({search:q,stype:'title',perpage:6})});
+      const ds=await Promise.all(((await r.json()).results||[]).slice(0,6).map(x=>muDetails(x.record.series_id)));l=ds.map(muToManga);src=' · MangaUpdates'}catch{}}
     window._res=l;
     $('results').innerHTML=l.map((m,i)=>`<div class="res" onclick="addFrom(${i})"><img src="${m.cover||''}" alt=""><div><b>${esc(m.title)}</b><br><small style="color:var(--mut)">${CN[m.country]} · ${m.total?m.total+' ch.':'en cours'}${src}${lib[m.id]?' · déjà ajouté':''}</small></div></div>`).join('')||'<div class="help">Aucun résultat : utilise « Créer à la main » ci-dessous.</div>';
   }catch(e){$('eAdd').textContent='Erreur : '+e.message}
@@ -168,11 +171,41 @@ async function mdFind(t){
   const c=l.find(x=>[...Object.values(x.attributes.title),...(x.attributes.altTitles||[]).flatMap(o=>Object.values(o))].some(s=>nz(s)===n));
   return c?mdToManga(c):null;
 }
-// 1) AniList (titre exact) 2) AniList (variantes) 3) MangaDex (titre exact, y compris titres alternatifs)
+
+/* ---------- sources de secours : MyAnimeList (Jikan) et MangaUpdates ---------- */
+const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
+const TYPE2C={manhwa:'KR',manhua:'CN',manga:'JP','one-shot':'JP',doujinshi:'JP'};
+async function jikanList(q,tries=0){
+  const r=await fetch('https://api.jikan.moe/v4/manga?limit=8&q='+encodeURIComponent(q));
+  if(r.status===429&&tries<3){await sleepMs(1500*(tries+1));return jikanList(q,tries+1)}
+  if(!r.ok)throw new Error('Jikan '+r.status);return(await r.json()).data||[];
+}
+const jikanToManga=x=>({id:'j'+x.mal_id,title:x.title_english||x.title,country:TYPE2C[String(x.type||'').toLowerCase()]||'OTHER',
+  genres:(x.genres||[]).map(g=>g.name),cover:x.images&&x.images.jpg&&x.images.jpg.image_url||null,total:x.chapters||null,status:'reading',read:0,site:'',ppc:null});
+async function jikanFind(t){const n=nz(t),c=(await jikanList(t)).find(x=>[x.title,x.title_english,...(x.title_synonyms||[]),...(x.titles||[]).map(o=>o.title)].filter(Boolean).some(s=>nz(s)===n));return c?jikanToManga(c):null}
+async function muDetails(id){const r=await fetch('https://api.mangaupdates.com/v1/series/'+id);if(!r.ok)throw new Error('MU '+r.status);return r.json()}
+const muToManga=d=>({id:'u'+d.series_id,title:d.title,country:TYPE2C[String(d.type||'').toLowerCase()]||'OTHER',genres:(d.genres||[]).map(g=>g.genre),
+  cover:d.image&&d.image.url&&(d.image.url.thumb||d.image.url.original)||null,total:null,status:'reading',read:0,site:'',ppc:null});
+async function muFind(t){
+  const r=await fetch('https://api.mangaupdates.com/v1/series/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({search:t,stype:'title',perpage:5})});
+  if(!r.ok)return null;const n=nz(t);
+  for(const x of((await r.json()).results||[]).slice(0,3)){
+    const d=await muDetails(x.record.series_id);
+    if([d.title,...(d.associated||[]).map(a=>a.title)].filter(Boolean).some(s=>nz(s)===n))return muToManga(d);
+  }
+  return null;
+}
+async function fallbacks(t){
+  for(const f of[mdFind,jikanFind,muFind]){
+    try{const m=await f(t);if(m)return m}catch(e){if(/429|Too Many/.test(e.message))throw e}
+  }
+  return null;
+}
+// 1) AniList (titre exact) 2) AniList (variantes) 3) MangaDex, MyAnimeList, MangaUpdates (titre exact ou titre alternatif)
 async function findManga(t){
   let md=await aniFind(t,false);if(md)return toManga(md);
   for(const v of variants(t)){md=await aniFind(v,true);if(md)return toManga(md)}
-  try{return await mdFind(t)}catch(e){if(e instanceof TypeError)return null;throw e}
+  return fallbacks(t);
 }
 async function runBulk(items,isSeed){
   const done=isSeed?new Set(JSON.parse(localStorage.getItem('seedDone')||'[]')):null;
