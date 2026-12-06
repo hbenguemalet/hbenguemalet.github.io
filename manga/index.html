@@ -27,7 +27,7 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
 .empty{text-align:center;color:var(--mut);padding:60px 0}
 </style></head><body>
 <header><h1>📚 Ma bibliothèque MangaDex</h1>
-<div><span id="synced" style="color:var(--mut);margin-right:10px"></span><button class="primary" onclick="dlg.showModal()">Synchroniser</button></div></header>
+<div><span id="synced" style="color:var(--mut);margin-right:10px"></span><button class="primary" onclick="dlg2.showModal()">Importer</button></div></header>
 <main>
  <div class="stats">
   <div class="stat"><b id="sM">0</b><span>mangas lus</span></div>
@@ -47,6 +47,20 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
  <div class="grid" id="grid"></div>
 </main>
 
+<dialog id="dlg2"><form method="dialog" onsubmit="return false">
+ <h3 style="margin-top:0">Importer depuis MangaDex</h3>
+ <div class="help" style="font-size:14px;line-height:1.5;margin:0 0 10px">
+ <b>1.</b> Touche « Copier le script ».<br>
+ <b>2.</b> Dans Safari, ajoute n'importe quelle page aux favoris, puis modifie ce favori : colle le script à la place de l'adresse (nom : « Export MangaDex »).<br>
+ <b>3.</b> Ouvre <b>mangadex.org</b> (connecté) et ouvre ce favori : attends la fin, puis touche « Copier les données ».<br>
+ <b>4.</b> Reviens ici, colle ci-dessous et touche « Importer ».</div>
+ <button onclick="copyScript(this)" style="width:100%;margin-bottom:10px">Copier le script</button>
+ <textarea id="paste" placeholder="Colle ici les données…" style="width:100%;height:90px;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px"></textarea>
+ <div class="err" id="err2"></div>
+ <div style="margin-top:12px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+  <button onclick="dlg2.close();dlg.showModal()" style="font-size:12px">Avec clé API (bloqué)</button>
+  <span><button onclick="dlg2.close()">Fermer</button> <button class="primary" onclick="doImport()">Importer</button></span></div>
+</form></dialog>
 <dialog id="dlg"><form method="dialog" onsubmit="return false">
  <h3 style="margin-top:0">Connexion à MangaDex</h3>
  <label>Nom d'utilisateur</label><input id="u" autocomplete="username">
@@ -154,6 +168,74 @@ async function start(){
     $('p').value='';$('cs').value='';dlg.close();$('barw').hidden=true;load();
   }catch(e){$('err').textContent=e.message}
   token=null;$('go').disabled=false;
+}
+
+const mdExport=async function(){
+ var d=document.createElement('div');
+ d.style.cssText='position:fixed;z-index:99999;top:10px;left:10px;right:10px;background:#111;color:#fff;padding:14px;border-radius:10px;font:15px sans-serif;border:2px solid #ff6740';
+ document.body.appendChild(d);
+ var say=function(t){d.textContent=t};
+ var tok=null;
+ for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('oidc.user:')===0){try{tok=JSON.parse(localStorage.getItem(k)).access_token||tok}catch(e){}}}
+ if(location.hostname.indexOf('mangadex.org')<0){say('Ouvre ce favori depuis mangadex.org');return}
+ if(!tok){say('Pas connecté : connecte-toi sur MangaDex puis relance le favori.');return}
+ var sleep=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+ var chunk=function(a,n){var o=[];for(var i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o};
+ var last=0,RATING=['safe','suggestive','erotica','pornographic'];
+ var api=async function(p,params){
+  var u=new URL('https://api.mangadex.org'+p);
+  Object.keys(params||{}).forEach(function(k){var v=params[k];Array.isArray(v)?v.forEach(function(x){u.searchParams.append(k,x)}):u.searchParams.set(k,v)});
+  for(var t=0;t<6;t++){
+   var w=250-(Date.now()-last);if(w>0)await sleep(w);last=Date.now();
+   var r=await fetch(u,{headers:{Authorization:'Bearer '+tok}});
+   if(r.status==429){await sleep(2000*(t+1));continue}
+   if(!r.ok)throw new Error('MangaDex '+r.status+' '+p);
+   return r.json()}
+  throw new Error('429 trop de requêtes')};
+ var pick=function(o){return o&&(o.fr||o.en||Object.values(o)[0])||''};
+ var CO={ja:'JP',ko:'KR',zh:'CN','zh-hk':'CN','zh-ro':'CN'};
+ try{
+  say('Bibliothèque…');
+  var st=(await api('/manga/status')).statuses||{},ids=Object.keys(st),M={},done=0;
+  for(var part of chunk(ids,100)){
+   var r=await api('/manga',{'ids[]':part,limit:100,'includes[]':['cover_art'],'contentRating[]':RATING});
+   r.data.forEach(function(m){var a=m.attributes,c=(m.relationships.find(function(x){return x.type==='cover_art'})||{}).attributes;
+    M[m.id]={id:m.id,title:pick(a.title),country:CO[a.originalLanguage]||'OTHER',
+     genres:a.tags.filter(function(t){return t.attributes.group==='genre'}).map(function(t){return pick(t.attributes.name)}),
+     status:st[m.id],cover:c?'https://uploads.mangadex.org/covers/'+m.id+'/'+c.fileName+'.256.jpg':null,chapters:0,pages:0,readIds:[]}});
+   done+=part.length;say('Mangas '+done+'/'+ids.length)}
+  done=0;
+  for(var part of chunk(Object.keys(M),50)){
+   var r=await api('/manga/read',{'ids[]':part,grouped:'true'});
+   Object.keys(r.data||{}).forEach(function(k){if(M[k])M[k].readIds=r.data[k]});
+   done+=part.length;say('Chapitres lus '+done+'/'+ids.length)}
+  var need=[],seen={};
+  Object.values(M).forEach(function(m){m.readIds.forEach(function(c){if(!seen[c]){seen[c]=1;need.push(c)}})});
+  var pages={};done=0;
+  for(var part of chunk(need,100)){
+   var r=await api('/chapter',{'ids[]':part,limit:100,'contentRating[]':RATING});
+   r.data.forEach(function(c){pages[c.id]=c.attributes.pages||0});
+   done+=part.length;say('Pages '+done+'/'+need.length)}
+  Object.values(M).forEach(function(m){m.chapters=m.readIds.length;m.pages=m.readIds.reduce(function(s,c){return s+(pages[c]||0)},0);delete m.readIds});
+  var out=JSON.stringify({syncedAt:new Date().toISOString(),mangas:Object.values(M)});
+  d.textContent='Terminé : '+Object.keys(M).length+' mangas. ';
+  var b=document.createElement('button');b.textContent='Copier les données';
+  b.style.cssText='font:16px sans-serif;padding:10px 14px;margin-top:8px;display:block;background:#ff6740;color:#fff;border:0;border-radius:8px';
+  var ta=document.createElement('textarea');ta.value=out;ta.style.cssText='width:100%;height:60px;margin-top:8px';
+  b.onclick=async function(){try{await navigator.clipboard.writeText(out);b.textContent='Copié ! Retourne sur la page manga'}catch(e){ta.select();b.textContent='Copie manuelle : sélectionne la zone ci-dessous'}};
+  d.appendChild(b);d.appendChild(ta);
+ }catch(e){say('Erreur : '+e.message)}
+};
+function copyScript(btn){
+  const code='javascript:('+mdExport.toString().replace(/\s*\n\s*/g,' ')+')()';
+  (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>btn.textContent='Script copié ✓',()=>{$('paste').value=code;btn.textContent='Copie le texte de la zone ci-dessous'});
+}
+function doImport(){
+  $('err2').textContent='';
+  try{const d=JSON.parse($('paste').value.trim());
+    if(!d||!Array.isArray(d.mangas))throw 0;
+    localStorage.setItem('mdlib',JSON.stringify(d));$('paste').value='';dlg2.close();load();
+  }catch{$('err2').textContent="Données invalides : refais l'export et colle tout le texte."}
 }
 load();
 </script></body></html>
