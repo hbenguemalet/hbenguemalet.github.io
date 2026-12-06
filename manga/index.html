@@ -67,6 +67,11 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
  <div class="row" style="margin-top:8px"><select id="bulkStatus" style="flex:1"><option value="reading">Statut : En cours</option><option value="completed">Statut : Terminé</option><option value="on_hold">Statut : En pause</option><option value="plan_to_read">Statut : À lire</option><option value="dropped">Statut : Abandonné</option><option value="re_reading">Statut : Relecture</option></select><button class="primary" onclick="bulkAdd()">Ajouter la liste</button></div>
  <div class="help">Format : <b>titre ; chapitres lus ; site</b> (les deux derniers sont facultatifs). Chaque titre est retrouvé automatiquement. Astuce : copie la liste depuis ta page « Abonnements » / « Favoris » du site, puis ajoute les chapitres si tu veux.</div>
  <div id="bulkOut" class="help"></div>
+ <label>Caler les chapitres lus sur une date (via MangaDex)</label>
+ <div class="row" style="margin:0"><select id="cuStatus" style="flex:1"><option value="on_hold">En pause</option><option value="reading">En cours</option><option value="completed">Terminé</option><option value="plan_to_read">À lire</option><option value="dropped">Abandonné</option><option value="re_reading">Relecture</option></select><input id="cuDate" type="date" value="2026-08-31" style="flex:1"></div>
+ <div class="row" style="margin-top:8px"><button class="primary" onclick="catchUp()">Caler sur le dernier chapitre sorti</button></div>
+ <div class="help">Pour tous les mangas du statut choisi : « chapitres lus » = numéro du dernier chapitre publié sur MangaDex jusqu'à cette date (écrase les valeurs actuelles). Garde cet écran ouvert et allumé : ~1 s par manga.</div>
+ <div id="cuOut" class="help"></div>
  <label>Sauvegarde (à coller pour restaurer)</label>
  <textarea id="backup" style="height:80px" placeholder="Colle ici une sauvegarde…"></textarea>
  <div class="row" style="margin-top:8px"><button onclick="restore()">Restaurer</button><button onclick="copyBackup(this)">Copier ma sauvegarde</button></div>
@@ -125,6 +130,58 @@ async function bulkAdd(){
   }
   save();render();$('bulk').value=miss.join('\n');
   out.textContent=ok+' ajoutés ✓'+(miss.length?' — '+miss.length+' introuvables (laissés dans la zone) : ajoute-les avec « + Ajouter » ou corrige le titre.':'');
+}
+
+/* ---------- caler sur une date (MangaDex, lecture publique) ---------- */
+let mdLast=0;
+async function mdApi(p,params){
+  const u=new URL('https://api.mangadex.org'+p);
+  for(const[k,v]of Object.entries(params))Array.isArray(v)?v.forEach(x=>u.searchParams.append(k,x)):u.searchParams.set(k,v);
+  for(let t=0;t<6;t++){
+    const w=260-(Date.now()-mdLast);if(w>0)await new Promise(r=>setTimeout(r,w));mdLast=Date.now();
+    const r=await fetch(u);
+    if(r.status===429){await new Promise(r=>setTimeout(r,2500*(t+1)));continue}
+    if(!r.ok)throw new Error('MangaDex '+r.status);return r.json();
+  }
+  throw new Error('MangaDex : trop de requêtes');
+}
+const RATING=['safe','suggestive','erotica','pornographic'],norm=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,'');
+async function catchUp(){
+  const st=$('cuStatus').value,cut=Date.parse($('cuDate').value+'T23:59:59Z'),out=$('cuOut');out.style.color='';
+  const list=Object.values(lib).filter(m=>m.status===st);
+  if(!list.length){out.textContent='Aucun manga avec ce statut.';return}
+  if(isNaN(cut)){out.textContent='Date invalide.';return}
+  if(!confirm(list.length+' mangas vont voir leur nombre de chapitres lus remplacé. Continuer ?'))return;
+  const miss=[],none=[];let ok=0;
+  for(let i=0;i<list.length;i++){
+    const m=list[i];out.textContent=`${i+1}/${list.length} : ${m.title}`;
+    try{
+      let id=m.mdId;
+      if(!id){
+        const alId=m.id.replace(/^a/,'');
+        const r=await mdApi('/manga',{title:m.title,limit:10,'contentRating[]':RATING});
+        let c=r.data.find(x=>x.attributes.links&&String(x.attributes.links.al)===alId);
+        if(!c){const n=norm(m.title);c=r.data.find(x=>[...Object.values(x.attributes.title),...(x.attributes.altTitles||[]).flatMap(o=>Object.values(o))].some(t=>norm(t)===n))}
+        if(!c){miss.push(m.title);continue}
+        id=c.id;m.mdId=id;
+      }
+      let best=null;
+      for(let off=0;off<600;off+=100){
+        const f=await mdApi(`/manga/${id}/feed`,{limit:100,offset:off,'order[publishAt]':'desc','contentRating[]':RATING});
+        const good=f.data.filter(c=>Date.parse(c.attributes.publishAt)<=cut);
+        for(const c of good){const n=parseFloat(c.attributes.chapter);if(!isNaN(n)&&(best===null||n>best))best=n}
+        if(good.length||f.data.length<100)break;
+      }
+      if(best===null){none.push(m.title);continue}
+      m.read=Math.floor(best);ok++;
+    }catch(e){
+      if(e instanceof TypeError){out.style.color='#ff7b7b';out.textContent="MangaDex n'est pas joignable depuis ton navigateur (blocage CORS ou réseau). "+ok+' mangas déjà mis à jour.';save();render();return}
+      miss.push(m.title);
+    }
+    if(i%10===9){save();render()}
+  }
+  save();render();
+  out.textContent=ok+' mangas calés ✓'+(miss.length?' — fiche MangaDex introuvable : '+miss.join(', '):'')+(none.length?' — aucun chapitre avant cette date : '+none.join(', '):'');
 }
 
 /* ---------- édition ---------- */
