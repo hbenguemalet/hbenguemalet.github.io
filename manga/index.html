@@ -8,7 +8,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:14p
 h1{margin:0;font-size:19px}main{padding:16px;max-width:1300px;margin:auto}
 button,input,select,textarea{font:inherit;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 button{cursor:pointer}button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}button.danger{color:#ff7b7b}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.stat span{color:var(--mut);font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
@@ -31,7 +31,6 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
  <div class="stats">
   <div class="stat"><b id="sM">0</b><span>mangas</span></div>
   <div class="stat"><b id="sC">0</b><span>chapitres lus</span></div>
-  <div class="stat"><b id="sP">0</b><span>pages lues (≈)</span></div>
  </div>
  <div class="row" id="countries"></div>
  <div class="row">
@@ -39,11 +38,10 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
   <select id="status" onchange="render()"><option value="">Tous statuts</option>
    <option value="reading">En cours</option><option value="completed">Terminé</option><option value="on_hold">En pause</option>
    <option value="plan_to_read">À lire</option><option value="dropped">Abandonné</option><option value="re_reading">Relecture</option></select>
-  <select id="sort" onchange="render()"><option value="pages">Tri : pages</option><option value="chapters">Tri : chapitres</option><option value="title">Tri : titre</option></select>
+  <select id="sort" onchange="render()"><option value="chapters">Tri : chapitres</option><option value="title">Tri : titre</option></select>
  </div>
  <div class="row" id="sites"></div>
  <div class="row genres" id="genres"></div>
- <div class="row" style="color:var(--mut);font-size:13px">Pages ≈ chapitres × <input id="ppc" type="number" min="1" style="width:70px;padding:4px 8px" onchange="setPpc()"> pages par chapitre (estimation, réglable par manga)</div>
  <div class="grid" id="grid"></div>
 </main>
 
@@ -57,7 +55,6 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
  <div class="step"><button onclick="bump(-1)">−</button><input id="eRead" type="number" min="0" inputmode="numeric"><button onclick="bump(1)">+</button></div>
  <label>Statut</label><select id="eStatus"><option value="reading">En cours</option><option value="completed">Terminé</option><option value="on_hold">En pause</option><option value="plan_to_read">À lire</option><option value="dropped">Abandonné</option><option value="re_reading">Relecture</option></select>
  <label>Site de lecture</label><input id="eSite" list="siteList" placeholder="MangaDex, Webtoon, Mangas-Origines…"><datalist id="siteList"></datalist>
- <label>Pages par chapitre (vide = réglage général)</label><input id="ePpc" type="number" min="1" inputmode="numeric">
  <div style="margin-top:14px;display:flex;justify-content:space-between"><button class="danger" onclick="delManga()">Supprimer</button>
  <span><button onclick="dEdit.close()">Annuler</button> <button class="primary" onclick="saveEdit()">OK</button></span></div></dialog>
 
@@ -79,7 +76,6 @@ const ST={reading:'En cours',completed:'Terminé',on_hold:'En pause',plan_to_rea
 let lib={},cfg={ppc:20},fCountry=new Set(),fGenre=new Set(),fSite=new Set(),editId=null;
 try{lib=JSON.parse(localStorage.getItem('mlib2')||'{}');cfg=Object.assign(cfg,JSON.parse(localStorage.getItem('mcfg2')||'{}'))}catch{}
 const save=()=>{localStorage.setItem('mlib2',JSON.stringify(lib));localStorage.setItem('mcfg2',JSON.stringify(cfg))};
-const ppcOf=m=>m.ppc||cfg.ppc;
 
 /* ---------- AniList ---------- */
 async function ani(query,variables){
@@ -111,13 +107,12 @@ async function importAni(){
 
 /* ---------- édition ---------- */
 function openAdd(){$('sq').value='';$('results').innerHTML='';$('eAdd').textContent='';dAdd.showModal();setTimeout(()=>$('sq').focus(),100)}
-function openEdit(id){editId=id;const m=lib[id];$('eTitle').textContent=m.title;$('eRead').value=m.read;$('eStatus').value=m.status;$('eSite').value=m.site||'';$('ePpc').value=m.ppc||'';
+function openEdit(id){editId=id;const m=lib[id];$('eTitle').textContent=m.title;$('eRead').value=m.read;$('eStatus').value=m.status;$('eSite').value=m.site||'';
   $('siteList').innerHTML=[...new Set(Object.values(lib).map(x=>x.site).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('');dEdit.showModal()}
 const bump=d=>{$('eRead').value=Math.max(0,(+$('eRead').value||0)+d)};
-function saveEdit(){const m=lib[editId];m.read=Math.max(0,+$('eRead').value||0);m.status=$('eStatus').value;m.site=$('eSite').value.trim();m.ppc=+$('ePpc').value||null;save();dEdit.close();render()}
+function saveEdit(){const m=lib[editId];m.read=Math.max(0,+$('eRead').value||0);m.status=$('eStatus').value;m.site=$('eSite').value.trim();save();dEdit.close();render()}
 function delManga(){if(confirm('Supprimer ce manga de la bibliothèque ?')){delete lib[editId];save();dEdit.close();render()}}
 function quick(id){lib[id].read++;if(lib[id].status==='plan_to_read')lib[id].status='reading';save();render()}
-function setPpc(){cfg.ppc=Math.max(1,+$('ppc').value||20);save();render()}
 
 /* ---------- sauvegarde ---------- */
 function copyBackup(b){const t=JSON.stringify({lib,cfg});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>b.textContent='Copié ✓',()=>{$('backup').value=t;b.textContent='Copie la zone ci-dessus'})}
@@ -127,18 +122,18 @@ function restore(){try{const d=JSON.parse($('backup').value.trim());if(!d.lib)th
 function chips(el,vals,set,label){el.innerHTML=vals.map(v=>`<span class="chip ${set.has(v)?'on':''}" data-v="${esc(v)}">${label?label(v):esc(v)}</span>`).join('');
   el.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const v=c.dataset.v;set.has(v)?set.delete(v):set.add(v);render()})}
 function render(){
-  const all=Object.values(lib);$('ppc').value=cfg.ppc;
+  const all=Object.values(lib);
   chips($('countries'),[...new Set(all.map(m=>m.country))],fCountry,v=>CN[v]);
   chips($('sites'),[...new Set(all.map(m=>m.site).filter(Boolean))].sort(),fSite,v=>'🔗 '+esc(v));
   chips($('genres'),[...new Set(all.flatMap(m=>m.genres))].sort(),fGenre);
   const q=$('q').value.toLowerCase(),st=$('status').value;
   const l=all.filter(m=>(!fCountry.size||fCountry.has(m.country))&&(!fSite.size||fSite.has(m.site))&&[...fGenre].every(g=>m.genres.includes(g))
     &&(!st||m.status===st)&&(!q||m.title.toLowerCase().includes(q)));
-  const pg=m=>m.read*ppcOf(m),s=$('sort').value;
-  l.sort((a,b)=>s==='title'?a.title.localeCompare(b.title):s==='chapters'?b.read-a.read:pg(b)-pg(a));
-  $('sM').textContent=fmt(l.length);$('sC').textContent=fmt(l.reduce((a,m)=>a+m.read,0));$('sP').textContent=fmt(l.reduce((a,m)=>a+pg(m),0));
+  const s=$('sort').value;
+  l.sort((a,b)=>s==='title'?a.title.localeCompare(b.title):b.read-a.read);
+  $('sM').textContent=fmt(l.length);$('sC').textContent=fmt(l.reduce((a,m)=>a+m.read,0));
   $('grid').innerHTML=l.length?l.map(m=>`<div class="m"><img loading="lazy" src="${m.cover||''}" alt="" onclick="openEdit('${m.id}')">
-   <div class="b" onclick="openEdit('${m.id}')"><div class="t">${esc(m.title)}</div><small>${CN[m.country].split(' ')[0]} ${ST[m.status]||''}${m.site?' · '+esc(m.site):''}<br>${fmt(m.read)}${m.total?'/'+m.total:''} ch. · ${fmt(pg(m))} p.</small></div>
+   <div class="b" onclick="openEdit('${m.id}')"><div class="t">${esc(m.title)}</div><small>${CN[m.country].split(' ')[0]} ${ST[m.status]||''}${m.site?' · '+esc(m.site):''}<br>${fmt(m.read)}${m.total?'/'+m.total:''} ch.</small></div>
    <button onclick="quick('${m.id}')">+1 chapitre</button></div>`).join('')
    :'<div class="empty" style="grid-column:1/-1">'+(all.length?'Aucun manga avec ces filtres.':'Bibliothèque vide. Touche « + Ajouter » ou « Importer ».')+'</div>';
 }
