@@ -64,7 +64,7 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
  <div class="help">Ajoute tous tes mangas AniList avec le nombre de chapitres lus. Si tu suis déjà tes lectures sur AniList (ou MAL/MangaDex synchronisé via un outil), c'est le plus rapide.</div>
  <label>Liste de titres (un par ligne)</label>
  <textarea id="bulk" style="height:110px" placeholder="Solo Leveling ; 200 ; Webtoon&#10;Tower of God ; 590&#10;One Piece ; 1100 ; MangaDex&#10;Omniscient Reader"></textarea>
- <div class="row" style="margin-top:8px"><button class="primary" onclick="bulkAdd()">Ajouter la liste</button></div>
+ <div class="row" style="margin-top:8px"><select id="bulkStatus" style="flex:1"><option value="reading">Statut : En cours</option><option value="completed">Statut : Terminé</option><option value="on_hold">Statut : En pause</option><option value="plan_to_read">Statut : À lire</option><option value="dropped">Statut : Abandonné</option><option value="re_reading">Statut : Relecture</option></select><button class="primary" onclick="bulkAdd()">Ajouter la liste</button></div>
  <div class="help">Format : <b>titre ; chapitres lus ; site</b> (les deux derniers sont facultatifs). Chaque titre est retrouvé automatiquement. Astuce : copie la liste depuis ta page « Abonnements » / « Favoris » du site, puis ajoute les chapitres si tu veux.</div>
  <div id="bulkOut" class="help"></div>
  <label>Sauvegarde (à coller pour restaurer)</label>
@@ -119,7 +119,7 @@ async function bulkAdd(){
     try{const d=await ani(`query($s:String){Page(perPage:1){media(search:$s,type:MANGA,sort:SEARCH_MATCH){${MEDIA}}}}`,{s:t});
       const md=d.Page.media[0];if(!md){miss.push(t);continue}
       const m=toManga(md),old=lib[m.id]||m;
-      if(ch&&!isNaN(+ch))old.read=+ch;if(site)old.site=site;lib[m.id]=old;ok++;
+      old.status=$('bulkStatus').value;if(ch&&!isNaN(+ch))old.read=+ch;else if(old.status==='completed'&&md.chapters&&!old.read)old.read=md.chapters;if(site)old.site=site;lib[m.id]=old;ok++;
     }catch(e){if(/Too Many|429/i.test(e.message)){await new Promise(r=>setTimeout(r,20000));i--;continue}miss.push(t)}
     await new Promise(r=>setTimeout(r,750));
   }
