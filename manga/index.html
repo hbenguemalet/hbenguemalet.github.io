@@ -62,6 +62,11 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
  <label>Importer depuis AniList (pseudo de ton profil public)</label>
  <div class="row" style="margin:0"><input id="aniUser" placeholder="pseudo AniList" style="flex:1"><button class="primary" onclick="importAni()">Importer</button></div>
  <div class="help">Ajoute tous tes mangas AniList avec le nombre de chapitres lus. Si tu suis déjà tes lectures sur AniList (ou MAL/MangaDex synchronisé via un outil), c'est le plus rapide.</div>
+ <label>Liste de titres (un par ligne)</label>
+ <textarea id="bulk" style="height:110px" placeholder="Solo Leveling ; 200 ; Webtoon&#10;Tower of God ; 590&#10;One Piece ; 1100 ; MangaDex&#10;Omniscient Reader"></textarea>
+ <div class="row" style="margin-top:8px"><button class="primary" onclick="bulkAdd()">Ajouter la liste</button></div>
+ <div class="help">Format : <b>titre ; chapitres lus ; site</b> (les deux derniers sont facultatifs). Chaque titre est retrouvé automatiquement. Astuce : copie la liste depuis ta page « Abonnements » / « Favoris » du site, puis ajoute les chapitres si tu veux.</div>
+ <div id="bulkOut" class="help"></div>
  <label>Sauvegarde (à coller pour restaurer)</label>
  <textarea id="backup" style="height:80px" placeholder="Colle ici une sauvegarde…"></textarea>
  <div class="row" style="margin-top:8px"><button onclick="restore()">Restaurer</button><button onclick="copyBackup(this)">Copier ma sauvegarde</button></div>
@@ -103,6 +108,23 @@ async function importAni(){
       lib[m.id]=Object.assign(old||m,{read:e.progress||0,status:STMAP[e.status]||'reading'});if(!old)lib[m.id].site='AniList';n++}
     save();render();$('eImp').textContent=n+' mangas importés ✓';
   }catch(e){$('eImp').style.color='';$('eImp').textContent='Erreur : '+e.message+' (profil public ? pseudo exact ?)'}
+}
+
+
+async function bulkAdd(){
+  const lines=$('bulk').value.split('\n').map(l=>l.trim()).filter(Boolean);const out=$('bulkOut');out.style.color='';
+  if(!lines.length)return;const miss=[];let ok=0;
+  for(let i=0;i<lines.length;i++){
+    const [t,ch,site]=lines[i].split(/\s*[;\t|]\s*/);out.textContent=`Recherche ${i+1}/${lines.length} : ${t}`;
+    try{const d=await ani(`query($s:String){Page(perPage:1){media(search:$s,type:MANGA,sort:SEARCH_MATCH){${MEDIA}}}}`,{s:t});
+      const md=d.Page.media[0];if(!md){miss.push(t);continue}
+      const m=toManga(md),old=lib[m.id]||m;
+      if(ch&&!isNaN(+ch))old.read=+ch;if(site)old.site=site;lib[m.id]=old;ok++;
+    }catch(e){if(/Too Many|429/i.test(e.message)){await new Promise(r=>setTimeout(r,20000));i--;continue}miss.push(t)}
+    await new Promise(r=>setTimeout(r,750));
+  }
+  save();render();$('bulk').value=miss.join('\n');
+  out.textContent=ok+' ajoutés ✓'+(miss.length?' — '+miss.length+' introuvables (laissés dans la zone) : ajoute-les avec « + Ajouter » ou corrige le titre.':'');
 }
 
 /* ---------- édition ---------- */
