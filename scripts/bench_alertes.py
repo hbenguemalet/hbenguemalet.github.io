@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SEUIL = 0.03
 SITE = "https://hbenguemalet.github.io/bench-pc/"
-NOMS = {"gpu": "Carte graphique", "alt": "Carte alternative", "cooler": "Peerless Assassin", "fans": "Arctic P12 x5", "case": "Montech Air 903 Max"}
+NOMS = {"gpu": "Carte graphique", "alt": "Carte alternative", "cooler": "Peerless Assassin", "fans": "Montech HP140 ARGB PWM", "case": "Montech Air 903 Max"}
 CARTES = {"p1-gpu": "MSI RTX 5070 Ti VENTUS 3X OC", "p1-alt": "Zotac RTX 5070 Ti SOLID OC SFF", "p2-gpu": "Zotac RTX 5080 SOLID CORE OC",
           "p2-alt": "ASUS PRIME RTX 5080 OC", "p3-gpu": "MSI RTX 5090 VENTUS 3X OC",
           "ecran-aoc": "Écran AOC Q27G42XE", "ecran-iiyama": "Écran iiyama G2741QSU", "ecran-asus": "Écran ASUS VG27AQE5A",
