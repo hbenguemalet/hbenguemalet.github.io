@@ -1,0 +1,45 @@
+name: Suivi chapitres mangas
+
+# Vérifie MangaDex pour les mangas « En cours » de la mangathèque (manga/index.html, liste SEED)
+# et envoie une notification ntfy (secret NTFY_TOPIC) quand un nouveau chapitre sort.
+# L'état (dernier chapitre connu) est gardé dans manga/suivi.json.
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # toutes les 30 minutes (GitHub retarde parfois les tâches programmées)
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Envoyer une notification de test"
+        type: boolean
+        default: false
+
+concurrency:
+  group: manga-suivi
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  suivi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Vérifier les nouveaux chapitres
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_NOTIF: ${{ inputs.test && '1' || '0' }}
+        run: python3 scripts/manga_suivi.py
+      - name: Publier l'état
+        run: |
+          git add manga/suivi.json
+          if git diff --cached --quiet; then echo "Rien de neuf."; exit 0; fi
+          git -c user.name=manga-bot -c user.email=manga-bot@users.noreply.github.com commit -qm "Suivi mangas $(date -u +%H:%M)"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
