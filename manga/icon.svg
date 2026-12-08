@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#262a38"/><stop offset="1" stop-color="#101116"/></linearGradient>
+    <linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7d55"/><stop offset="1" stop-color="#e8481f"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(-14 22)">
+  <!-- étagère -->
+  <rect x="96" y="372" width="320" height="14" rx="7" fill="#3a3f52"/>
+  <!-- tome 1 -->
+  <g>
+    <rect x="124" y="170" width="84" height="202" rx="9" fill="url(#o)"/>
+    <rect x="124" y="196" width="84" height="12" fill="#14151a" opacity=".35"/>
+    <rect x="124" y="336" width="84" height="12" fill="#14151a" opacity=".35"/>
+    <circle cx="166" cy="266" r="15" fill="#fff" opacity=".92"/>
+  </g>
+  <!-- tome 2 -->
+  <g>
+    <rect x="218" y="120" width="84" height="252" rx="9" fill="#f4f1ea"/>
+    <rect x="218" y="148" width="84" height="12" fill="#ff6740"/>
+    <rect x="218" y="336" width="84" height="12" fill="#ff6740"/>
+    <rect x="252" y="188" width="16" height="118" rx="8" fill="#14151a" opacity=".85"/>
+  </g>
+  <!-- tome 3 incliné -->
+  <g transform="rotate(14 396 372)">
+    <rect x="312" y="150" width="84" height="222" rx="9" fill="#ff9468"/>
+    <rect x="312" y="178" width="84" height="12" fill="#14151a" opacity=".3"/>
+    <rect x="312" y="336" width="84" height="12" fill="#14151a" opacity=".3"/>
+    <path d="M354 222 l16 -26 l16 26 l-16 -9z" fill="#fff" opacity="0"/>
+  </g>
+  <!-- marque-page -->
+  <path d="M262 120 v-34 a6 6 0 0 1 6 -6 h22 a6 6 0 0 1 6 6 v34 l-17 -12 z" fill="#ff6740"/>
+  </g>
+</svg>
