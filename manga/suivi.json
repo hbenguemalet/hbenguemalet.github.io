@@ -1,0 +1,153 @@
+{
+ "series": {
+  "Berserk": {
+   "md": {
+    "id": "801513ba-a712-498c-8f57-cae55b38cc92",
+    "last": 386.0
+   },
+   "mu": {
+    "id": 51239621230,
+    "last": 386.0,
+    "url": "https://www.mangaupdates.com/series/njeqwry/berserk"
+   },
+   "name": "Berserk"
+  },
+  "Boku no Hero Academia": {
+   "md": {
+    "id": "4f3bcae4-2d96-4c9d-932c-90181d9c873e",
+    "last": 430.0
+   },
+   "mu": {
+    "id": 63868402874,
+    "last": 430.0,
+    "url": "https://www.mangaupdates.com/series/tc9lj22/boku-no-hero-academia"
+   },
+   "name": "Boku no Hero Academia"
+  },
+  "Hajime no Ippo": {
+   "md": {
+    "id": "f7888782-0727-49b0-95ec-a3530c70f83b",
+    "last": 1493.0
+   },
+   "mu": {
+    "id": 20546760497,
+    "last": 1515.0,
+    "url": "https://www.mangaupdates.com/series/9ft0dv5/hajime-no-ippo"
+   },
+   "name": "Hajime no Ippo"
+  },
+  "Hunter x Hunter": {
+   "md": {
+    "id": "db692d58-4b13-4174-ae8c-30c515c0689c",
+    "last": 420.0
+   },
+   "mu": {
+    "id": 49449837876,
+    "last": 420.0,
+    "url": "https://www.mangaupdates.com/series/mpt5n3o/hunter-x-hunter"
+   },
+   "name": "Hunter x Hunter"
+  },
+  "Jujutsu Kaisen": {
+   "md": {
+    "id": "c52b2ce3-7f95-469c-96b0-479524fb7a1a",
+    "last": 271.0
+   },
+   "mu": {
+    "id": 23801312094,
+    "last": 271.0,
+    "url": "https://www.mangaupdates.com/series/axmopy6/jujutsu-kaisen"
+   },
+   "name": "Jujutsu Kaisen"
+  },
+  "Kateikyoushi Hitman Reborn!": {
+   "md": {
+    "id": "26937cf3-0fba-4651-995d-5ebcc8a15eb2"
+   },
+   "mu": {
+    "id": 65071751600,
+    "last": 409.0,
+    "url": "https://www.mangaupdates.com/series/tw61gvk/kateikyoushi-hitman-reborn"
+   },
+   "name": "Katekyo Hitman Reborn!"
+  },
+  "Magi: The Labyrinth of Magic": {
+   "md": {
+    "miss": 1796775460
+   },
+   "mu": {
+    "miss": 1796775464
+   },
+   "warned": true
+  },
+  "Mob Psycho 100": {
+   "md": {
+    "id": "736a2bf0-f875-4b52-a7b4-e8c40505b68a"
+   },
+   "mu": {
+    "id": 605012986,
+    "last": 101.0,
+    "url": "https://www.mangaupdates.com/series/0a07j0a/mob-psycho-100"
+   },
+   "name": "Mob Psycho 100"
+  },
+  "One Piece": {
+   "md": {
+    "id": "a1c7c817-4e59-43b7-9365-09675a149a6f",
+    "last": 1201.0
+   },
+   "mu": {
+    "id": 55099564912,
+    "last": 1201.0,
+    "url": "https://www.mangaupdates.com/series/pb8uwds/one-piece"
+   },
+   "name": "One Piece"
+  },
+  "Red Storm": {
+   "md": {
+    "id": "1593cc24-e67a-411e-8e30-eec88a5ee670",
+    "last": 414.0
+   },
+   "mu": {
+    "id": 36182648799,
+    "last": 421.0,
+    "url": "https://www.mangaupdates.com/series/gme7qhr/red-storm"
+   },
+   "name": "Red Storm"
+  },
+  "Surviving as a Fourth Class Extra in a Ruined World": {
+   "md": {
+    "miss": 1796775468
+   },
+   "mu": {
+    "id": 72004777185,
+    "last": 21.0,
+    "url": "https://www.mangaupdates.com/series/x2ts9nl/how-to-survive-as-a-class-4-human-in-a-doom-world"
+   },
+   "name": "How to Survive as a Class 4 Human in a Doom World"
+  },
+  "Tower of God": {
+   "md": {
+    "id": "c0ee660b-f9f2-45c3-8068-5123ff53f84a"
+   },
+   "mu": {
+    "id": 13015731700,
+    "last": 235.0,
+    "url": "https://www.mangaupdates.com/series/5z98aus/tower-of-god"
+   },
+   "name": "Sinui Tap"
+  },
+  "World Trigger": {
+   "md": {
+    "id": "7ae7067a-7e68-4bd2-a064-5e3e3c059078",
+    "last": 265.0
+   },
+   "mu": {
+    "id": 40796332917,
+    "last": 265.0,
+    "url": "https://www.mangaupdates.com/series/iqp2zxx/world-trigger"
+   },
+   "name": "World Trigger"
+  }
+ }
+}
