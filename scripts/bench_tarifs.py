@@ -90,7 +90,7 @@ def grosbill(q, page=1):
         brand = re.search(r"\b(Asus|MSI|Gigabyte|Zotac|PNY|Palit|Gainward|INNO3D|Inno3D|KFA2|Nvidia|ASRock|Sapphire|PowerColor)\b", name)
         if brand:
             name = name[brand.start():]
-        prices = re.findall(r"(\d[\d ]*)\s?[,.]\s?(\d\d) €", t.split("Ou 4")[0])
+        prices = re.findall(r"(\d[\d ]*)\s?[,.]\s?(\d\d) €", re.split(r"Ou \d\s?[×x]", t)[0])
         if not (h and prices):
             continue
         a, c = prices[-1]
