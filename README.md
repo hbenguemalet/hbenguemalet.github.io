@@ -21,3 +21,13 @@ Le fond est un canvas 2D (`BGFX` dans `index.html`) : matrice de points façon h
 réaction à la souris, teinte bleue (data) ou orange (management). Il s'arrête quand l'onglet est caché et se fige si
 « réduire les animations » est activé. Pendant le défilement, le code n'écrit que des `transform` et des classes (aucune
 lecture de mise en page), ce qui garde le défilement à 60 images/s.
+
+
+## Pourquoi ces fonctionnalités
+Ce dépôt est le portfolio et sert aussi d'hébergeur à des mini-applications perso.
+- **Portfolio data (`index.html`)** : montrer des projets réels (collection d'albums, bootcamp) plutôt qu'un CV statique ; la collection lit directement les CSV d'`Excel_Melorata`.
+- **Avancée du bootcamp (`bootcamp.json`, Notion → Actions toutes les 3 h)** : preuve de progression toujours à jour ; lue aussi par `site-alternance` et `candidatures`.
+- **`bench-pc/` (appli installable)** : préparer l'achat d'un PC 4K (paliers RTX 5070 Ti/5080/5090, RX 9070…), avec bench, goulot d'étranglement, « Ma config » et prix.
+- **Relevé de prix toutes les heures + alertes (baisse de 3 %, retour en stock)** : acheter au bon moment ; offres allemandes ajoutées car souvent moins chères.
+- **`manga/` (bibliothèque)** : suivre ses lectures et recevoir une notification (ntfy) à chaque nouveau chapitre (MangaDex + MangaUpdates).
+- **Fond canvas optimisé** : effet « data » sans sacrifier la fluidité (60 images/s).
