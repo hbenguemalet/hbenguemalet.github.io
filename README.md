@@ -31,3 +31,14 @@ Ce dépôt est le portfolio et sert aussi d'hébergeur à des mini-applications 
 - **Relevé de prix toutes les heures + alertes (baisse de 3 %, retour en stock)** : acheter au bon moment ; offres allemandes ajoutées car souvent moins chères.
 - **`manga/` (bibliothèque)** : suivre ses lectures et recevoir une notification (ntfy) à chaque nouveau chapitre (MangaDex + MangaUpdates).
 - **Fond canvas optimisé** : effet « data » sans sacrifier la fluidité (60 images/s).
+
+## Carte des dépôts
+| Dépôt | Rôle | Pourquoi |
+|---|---|---|
+| `hbenguemalet.github.io` | Portfolio + mini-apps (`bench-pc`, `manga`) | Vitrine data et outils perso |
+| `Excel_Melorata` | Notation d'albums (Excel + bot Python + Power BI) | Projet data phare, source de la collection du portfolio |
+| `site-alternance` | Bot + site de suivi des alternances data | Recherche d'alternance 2027 |
+| `site_stage` | Bot + site de suivi des stages (design, culture) + masters | Recherche de stage |
+| `candidatures` (privé) | Générateur de CV/LM sur mesure | Candidater vite avec des documents adaptés |
+| `cameroun-bons-plans` | Vols France → Cameroun les moins chers | Voyage famille |
+| `reunion-bons-plans` | Vols France → La Réunion les moins chers | Voyage en amoureux |
