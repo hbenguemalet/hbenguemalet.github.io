@@ -145,7 +145,7 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
  <div style="text-align:right;margin-top:10px"><button onclick="dAdd.close()">Fermer</button></div></dialog>
 
 <dialog id="dMan"><h3 style="margin-top:0">Créer un manga à la main</h3>
- <label>Titre</label><input id="mTitle">
+ <label>Titre</label><input id="mTitle" aria-label="Titre">
  <label>Pays d'origine</label><select id="mCountry"><option value="KR">🇰🇷 Corée</option><option value="CN">🇨🇳 Chine</option><option value="JP">🇯🇵 Japon</option><option value="OTHER">🌍 Autre</option></select>
  <label>Genres (séparés par des virgules)</label><input id="mGenres" placeholder="Action, Fantasy">
  <div class="err" id="mErr"></div>
@@ -153,7 +153,7 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
 
 <dialog id="dEdit"><h3 style="margin-top:0" id="eTitle"></h3>
  <label>Chapitres lus</label>
- <div class="step"><button onclick="bump(-1)">−</button><input id="eRead" type="number" min="0" inputmode="numeric"><button onclick="bump(1)">+</button></div>
+ <div class="step"><button onclick="bump(-1)">−</button><input id="eRead" aria-label="Chapitres lus" type="number" min="0" inputmode="numeric"><button onclick="bump(1)">+</button></div>
  <label>Statut</label><select id="eStatus"><option value="reading">En cours</option><option value="completed">Terminé</option><option value="on_hold">En pause</option><option value="plan_to_read">À lire</option><option value="dropped">Abandonné</option><option value="re_reading">Relecture</option></select>
  <label>Site de lecture</label><input id="eSite" list="siteList" placeholder="MangaDex, Webtoon, Mangas-Origines…"><datalist id="siteList"></datalist>
  <div style="margin-top:14px;display:flex;justify-content:space-between"><button class="danger" onclick="delManga()">Supprimer</button>
@@ -185,7 +185,7 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
   <div class="row" style="margin-top:8px"><button onclick="retryNF()">Réessayer tous</button><button onclick="copyNF(this)">Copier la liste</button></div>
   <div class="help">« Chercher » : cherche à la main dans AniList / MangaDex. « À la main » : crée la fiche toi-même (pays, genres).</div></div>
  <label>Caler les chapitres lus sur une date (via MangaDex)</label>
- <div class="row" style="margin:0"><select id="cuStatus" style="flex:1" onchange="$('cuDate').value=this.value==='on_hold'?'2026-08-31':new Date().toISOString().slice(0,10)"><option value="on_hold">En pause</option><option value="reading">En cours</option><option value="completed">Terminé</option><option value="plan_to_read">À lire</option><option value="dropped">Abandonné</option><option value="re_reading">Relecture</option></select><input id="cuDate" type="date" value="2026-08-31" style="flex:1"></div>
+ <div class="row" style="margin:0"><select id="cuStatus" style="flex:1" onchange="$('cuDate').value=this.value==='on_hold'?'2026-08-31':new Date().toISOString().slice(0,10)"><option value="on_hold">En pause</option><option value="reading">En cours</option><option value="completed">Terminé</option><option value="plan_to_read">À lire</option><option value="dropped">Abandonné</option><option value="re_reading">Relecture</option></select><input id="cuDate" aria-label="Date" type="date" value="2026-08-31" style="flex:1"></div>
  <div class="row" style="margin-top:8px"><button class="primary" onclick="catchUp()">Caler sur le dernier chapitre sorti</button></div>
  <div class="help">Pour tous les mangas du statut choisi : « chapitres lus » = numéro du dernier chapitre publié sur MangaDex jusqu'à cette date (écrase les valeurs actuelles). Les mangas dont tu as fixé toi-même le chapitre sont ignorés. Pour « à jour », mets la date d'aujourd'hui. Garde cet écran ouvert et allumé : ~1 s par manga.</div>
  <div id="cuOut" class="help"></div>
