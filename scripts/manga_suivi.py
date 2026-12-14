@@ -256,6 +256,7 @@ def main():
             del series[t]
         elif t not in nowhere:
             series[t].pop("warned", None)
+    state["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with open(STATE, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=1, sort_keys=True); f.write("\n")
     print(f"terminé : {ok} vérifications réussies, {fail} échecs")

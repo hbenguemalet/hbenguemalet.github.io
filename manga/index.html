@@ -48,6 +48,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(20,21,26,.92);backdrop-f
 .sec h2{font-size:14px;margin:0;color:var(--mut);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
 .list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .li{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+a.chip{color:var(--txt);text-decoration:none}
+img[src='']{visibility:hidden}
 .li img{width:34px;height:50px;object-fit:cover;border-radius:4px;background:#2a2c36;flex:0 0 auto;cursor:pointer}
 .li .n{flex:1;min-width:0}.li .n b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .li .n small{color:var(--mut);font-size:12px}
@@ -84,7 +86,7 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
 <header><h1>📚 Ma bibliothèque de mangas</h1>
 <div><button class="primary" onclick="pending=null;openAdd()">+ Ajouter</button> <button onclick="openImp()">Importer / Sauvegarde</button></div><div id="cloud" class="help" style="width:100%;margin:4px 0 0;font-size:12px"></div></header>
 <main>
- <div class="tabs"><button id="tLib" class="on" onclick="tab('lib')">Bibliothèque</button><button id="tStats" onclick="tab('stats')">Statistiques</button></div>
+ <div class="tabs"><button id="tLib" class="on" onclick="tab('lib')">Bibliothèque</button><button id="tNews" onclick="tab('news')">Nouveautés<b id="nBadge" style="display:none;background:var(--acc);color:#fff;border-radius:999px;padding:0 7px;margin-left:6px;font-size:12px"></b></button><button id="tStats" onclick="tab('stats')">Statistiques</button></div>
  <section id="vLib">
  <div class="stats">
   <div class="stat"><b id="sM">0</b><span>mangas</span></div>
@@ -106,7 +108,12 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
   <button class="chip" onclick="pick()" title="Une œuvre au hasard (touche R)">🎲 Au hasard</button></div>
  <div class="grid" id="grid"></div>
  <button class="more" id="more" onclick="more()" style="display:none"></button>
- <div class="help" style="text-align:center;margin-top:18px">Raccourcis clavier : <kbd>/</kbd> rechercher · <kbd>A</kbd> ajouter · <kbd>V</kbd> grille/liste · <kbd>R</kbd> au hasard · <kbd>G</kbd> bibliothèque · <kbd>T</kbd> stats</div>
+ <div class="help" style="text-align:center;margin-top:18px">Raccourcis clavier : <kbd>/</kbd> rechercher · <kbd>A</kbd> ajouter · <kbd>V</kbd> grille/liste · <kbd>R</kbd> au hasard · <kbd>G</kbd> bibliothèque · <kbd>N</kbd> nouveautés · <kbd>T</kbd> stats</div>
+ </section>
+ <section id="vNews" style="display:none">
+  <div class="sec"><h2>Suivi automatique</h2><span class="help" id="newsAt" style="margin:0"></span></div>
+  <div class="help" style="margin:0 0 12px">Le bot vérifie toutes les 30 minutes les œuvres que tu lis, sur MangaDex et MangaUpdates, et t'envoie une notification. Voici où il en est.</div>
+  <div id="newsList"></div>
  </section>
  <section id="vStats" style="display:none">
   <div class="cards">
@@ -597,10 +604,45 @@ document.addEventListener('keydown',e=>{
   if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'){if(e.key==='Escape'&&e.target.id==='q'){e.target.value='';render();e.target.blur()}return}
   if(document.querySelector('dialog[open]'))return;
   if(e.key==='/'||e.key==='s'){e.preventDefault();$('q').focus()}
-  else if(e.key==='g')tab('lib');else if(e.key==='t')tab('stats');
+  else if(e.key==='g')tab('lib');else if(e.key==='t')tab('stats');else if(e.key==='n')tab('news');
   else if(e.key==='a'){pending=null;openAdd()}else if(e.key==='r')pick();
   else if(e.key==='v')setView(cfg.view==='list'?'grid':'list');
 });
+
+/* ===== Nouveaux chapitres (données du bot de suivi) ===== */
+let news=[],newsAt='';
+const lastOf=o=>Math.max(o&&o.md&&o.md.last||0,o&&o.mu&&o.mu.last||0);
+async function loadNews(){
+  const r=await fetch('suivi.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('suivi.json '+r.status);
+  const d=await r.json();newsAt=d.updated||'';
+  const byT={};for(const m of Object.values(lib))byT[nz(m.title)]=m;
+  news=Object.entries(d.series||{}).map(([key,o])=>{
+    const last=lastOf(o),m=byT[nz(key)]||byT[nz(o.name||'')];
+    const url=o.mu&&o.mu.url||(o.md&&o.md.id?'https://mangadex.org/title/'+o.md.id:null);
+    return{key,name:o.name||key,last,m,url,gap:m?Math.round(last-m.read):null}})
+   .filter(x=>x.last).sort((a,b)=>(b.gap||0)-(a.gap||0)||a.name.localeCompare(b.name));
+}
+function newsCount(){return news.filter(x=>x.gap>0).length}
+function badge(){const b=$('nBadge'),n=newsCount();b.textContent=n?' '+n:'';b.style.display=n?'':'none'}
+async function renderNews(){
+  const box=$('newsList');box.innerHTML='<div class="help">Chargement…</div>';
+  try{await loadNews()}catch(e){box.innerHTML='<div class="help">Pas de données de suivi pour l’instant ('+esc(e.message)+'). Le bot écrit ce fichier toutes les 30 minutes.</div>';return}
+  badge();
+  $('newsAt').textContent=newsAt?'Dernière vérification du bot : '+new Date(newsAt).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  const retard=news.filter(x=>x.gap>0),ajour=news.filter(x=>x.m&&x.gap<=0),inconnus=news.filter(x=>!x.m);
+  const ligne=x=>`<div class="li"><img loading="lazy" src="${x.m&&x.m.cover||''}" alt="" onerror="this.style.visibility='hidden'"${x.m?` onclick="openEdit('${x.m.id}')"`:''}>
+   <div class="n"><b>${esc(x.name)}</b><small>${x.gap>0?'chapitre '+fmt(x.last)+' sorti · tu es au '+fmt(x.m.read):x.m?'à jour — chapitre '+fmt(x.last):'pas dans ta bibliothèque · chapitre '+fmt(x.last)}</small></div>
+   ${x.gap>0?`<span class="c" style="color:var(--acc);font-weight:600">+${fmt(x.gap)}</span>`:''}
+   ${x.m?`<button class="primary" onclick="goRead('${x.m.id}')">📖</button><button onclick="catchOne('${x.m.id}',${x.last})" title="Marquer comme lu jusqu'au chapitre ${fmt(x.last)}">✓</button>`
+       :`<a class="chip" href="${esc(x.url||'#')}" target="_blank" rel="noopener">Voir</a>`}</div>`;
+  box.innerHTML=(retard.length?`<div class="sec"><h2>Nouveaux chapitres (${retard.length})</h2></div><div class="list">${retard.map(ligne).join('')}</div>`:
+     '<div class="help">Rien de neuf : tu es à jour sur tout ce que le bot surveille. 🎉</div>')
+   +(ajour.length?`<div class="sec" style="margin-top:18px"><h2>À jour (${ajour.length})</h2></div><div class="list">${ajour.map(ligne).join('')}</div>`:'')
+   +(inconnus.length?`<div class="sec" style="margin-top:18px"><h2>Suivis mais absents de la bibliothèque (${inconnus.length})</h2></div><div class="list">${inconnus.map(ligne).join('')}</div>`:'');
+}
+function catchOne(id,last){const m=lib[id],n=Math.round(last)-m.read;if(n>0)logCh(id,n);
+  m.read=Math.round(last);m.fixed=true;if(m.status==='plan_to_read')m.status='reading';save();render();renderNews()}
 
 /* ===== Historique de lecture + statistiques ===== */
 let hist={};try{hist=JSON.parse(localStorage.getItem('mhist2')||'{}')}catch{}
@@ -693,12 +735,13 @@ function renderStats(){
   $('stTbl').innerHTML=`<table class="tbl"><tbody>`+sc.map(x=>`<tr><td>${esc(x.l)}</td><td>${fmt(x.v)}</td></tr>`).join('')+'</tbody></table>';
 }
 let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if($('vStats').style.display!=='none')renderStats()},200)});
-function tab(n){const lib_=n==='lib';$('vLib').style.display=lib_?'':'none';$('vStats').style.display=lib_?'none':'';
- $('tLib').classList.toggle('on',lib_);$('tStats').classList.toggle('on',!lib_);
- history.replaceState(null,'','#'+n);if(!lib_)renderStats()}
+const VIEWS={lib:'vLib',news:'vNews',stats:'vStats'},TABB={lib:'tLib',news:'tNews',stats:'tStats'};
+function tab(n){for(const k in VIEWS){$(VIEWS[k]).style.display=k===n?'':'none';$(TABB[k]).classList.toggle('on',k===n)}
+ history.replaceState(null,'','#'+n);if(n==='stats')renderStats();if(n==='news')renderNews()}
 
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 _ls=lastSeen();if(cfg.view==='list'){$('bGrid').classList.remove('on');$('bList').classList.add('on')}
-if(location.hash==='#stats')tab('stats');
+loadNews().then(badge).catch(()=>{});
+if(location.hash==='#stats')tab('stats');else if(location.hash==='#news')tab('news');
 render();
 </script></body></html>
