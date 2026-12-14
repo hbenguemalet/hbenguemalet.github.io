@@ -34,7 +34,7 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
 .step{display:flex;gap:8px}.step button{width:48px;font-size:20px}.step input{text-align:center;font-size:18px}
 </style></head><body>
 <header><h1>📚 Ma bibliothèque de mangas</h1>
-<div><button class="primary" onclick="pending=null;openAdd()">+ Ajouter</button> <button onclick="openImp()">Importer / Sauvegarde</button></div></header>
+<div><button class="primary" onclick="pending=null;openAdd()">+ Ajouter</button> <button onclick="openImp()">Importer / Sauvegarde</button></div><div id="cloud" class="help" style="width:100%;margin:4px 0 0;font-size:12px"></div></header>
 <main>
  <div class="stats">
   <div class="stat"><b id="sM">0</b><span>mangas</span></div>
@@ -93,6 +93,11 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
  <div class="row" style="margin-top:8px"><button class="primary" onclick="catchUp()">Caler sur le dernier chapitre sorti</button></div>
  <div class="help">Pour tous les mangas du statut choisi : « chapitres lus » = numéro du dernier chapitre publié sur MangaDex jusqu'à cette date (écrase les valeurs actuelles). Les mangas dont tu as fixé toi-même le chapitre sont ignorés. Pour « à jour », mets la date d'aujourd'hui. Garde cet écran ouvert et allumé : ~1 s par manga.</div>
  <div id="cuOut" class="help"></div>
+ <label>Synchroniser téléphone ⇄ PC</label>
+ <div class="help">1) <a href="https://github.com/settings/tokens/new?scopes=gist&description=Mangatheque%20sync" target="_blank" rel="noopener" style="color:#ff9d3c">Crée un jeton GitHub</a> (classique, uniquement la case « gist », durée « No expiration »), copie-le. 2) Colle-le ci-dessous, ici <b>et</b> sur chaque appareil (téléphone, appli installée, PC). Tes données sont stockées dans un Gist <b>privé</b> de ton compte.</div>
+ <input id="ghTok" type="password" placeholder="ghp_… (jeton gist)" autocomplete="off">
+ <div class="row" style="margin-top:8px"><button class="primary" onclick="enableSync()">Activer / Synchroniser</button><button onclick="disableSync()">Désactiver</button></div>
+ <div id="syncOut" class="help"></div>
  <label>Sauvegarde (à coller pour restaurer)</label>
  <textarea id="backup" style="height:80px" placeholder="Colle ici une sauvegarde…"></textarea>
  <div class="row" style="margin-top:8px"><button onclick="restore()">Restaurer</button><button onclick="copyBackup(this)">Copier ma sauvegarde</button></div>
@@ -106,7 +111,53 @@ const CN={JP:'🇯🇵 Japon',KR:'🇰🇷 Corée',CN:'🇨🇳 Chine',OTHER:'�
 const ST={reading:'En cours',completed:'Terminé',on_hold:'En pause',plan_to_read:'À lire',dropped:'Abandonné',re_reading:'Relecture'};
 let lib={},cfg={ppc:20},fCountry=new Set(),fGenre=new Set(),fSite=new Set(),editId=null;
 try{lib=JSON.parse(localStorage.getItem('mlib2')||'{}');cfg=Object.assign(cfg,JSON.parse(localStorage.getItem('mcfg2')||'{}'))}catch{}
-const save=()=>{localStorage.setItem('mlib2',JSON.stringify(lib));localStorage.setItem('mcfg2',JSON.stringify(cfg))};
+let dead={};try{dead=JSON.parse(localStorage.getItem('mdead2')||'{}')}catch{}
+const sig=new Map(),isg=m=>{const c=Object.assign({},m);delete c.u;return JSON.stringify(c)};
+for(const id in lib)sig.set(id,isg(lib[id]));
+const save=()=>{const now=Date.now();
+ for(const id in lib){const g=isg(lib[id]);if(sig.get(id)!==g){lib[id].u=now;sig.set(id,g);delete dead[id]}}
+ for(const id of [...sig.keys()])if(!lib[id]){dead[id]=now;sig.delete(id)}
+ localStorage.setItem('mlib2',JSON.stringify(lib));localStorage.setItem('mcfg2',JSON.stringify(cfg));localStorage.setItem('mdead2',JSON.stringify(dead));schedSync()};
+/* ===== Synchro téléphone ⇄ PC via un Gist GitHub privé ===== */
+const GF='mangatheque.json',tok=()=>localStorage.getItem('ghToken')||'';
+let syncBusy=false,syncT=null,lastSync=0;
+const sortO=o=>{const r={};Object.keys(o||{}).sort().forEach(k=>r[k]=o[k]);return r};
+const normSync=d=>JSON.stringify({v:1,lib:sortO(d.lib),dead:sortO(d.dead),seedDone:[...new Set(d.seedDone||[])].sort()});
+function setCloud(t,c){const e=document.getElementById('cloud');if(e){e.textContent=t;e.style.color=c||''}const o=document.getElementById('syncOut');if(o){o.textContent=t;o.style.color=c||''}}
+async function ghApi(path,opt){const r=await fetch(path.startsWith('http')?path:'https://api.github.com'+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json','Content-Type':'application/json'}}));if(r.status===401)throw new Error('Jeton refusé (401)');if(!r.ok)throw new Error('GitHub '+r.status);return r.json()}
+function mergeIn(r){
+ const rd=r.dead||{};for(const id in rd)if(!dead[id]||dead[id]<rd[id])dead[id]=rd[id];
+ for(const id in (r.lib||{})){const ri=r.lib[id],li=lib[id];if(!li||(ri.u||0)>(li.u||0)){if(dead[id]&&dead[id]>(ri.u||0))continue;lib[id]=ri}}
+ const lim=Date.now()-90*864e5;
+ for(const id in dead){if(lib[id]&&(lib[id].u||0)>=dead[id])delete dead[id];else if(lib[id])delete lib[id];else if(dead[id]<lim)delete dead[id]}
+ const sd=new Set([...JSON.parse(localStorage.getItem('seedDone')||'[]'),...(r.seedDone||[])]);
+ localStorage.setItem('seedDone',JSON.stringify([...sd]));
+ localStorage.setItem('mlib2',JSON.stringify(lib));localStorage.setItem('mdead2',JSON.stringify(dead));
+ sig.clear();for(const id in lib)sig.set(id,isg(lib[id]));render()}
+const mine=()=>({lib,dead,seedDone:JSON.parse(localStorage.getItem('seedDone')||'[]')});
+async function syncNow(){
+ if(!tok()||syncBusy)return;syncBusy=true;setCloud('☁ synchro…');
+ try{
+  let id=localStorage.getItem('gistId');
+  if(!id){for(let pg=1;pg<=3&&!id;pg++){const l=await ghApi('/gists?per_page=100&page='+pg);const g=l.find(x=>x.files&&x.files[GF]);if(g)id=g.id;if(l.length<100)break}
+   if(id)localStorage.setItem('gistId',id)}
+  if(!id){const d=mine();const g=await ghApi('/gists',{method:'POST',body:JSON.stringify({description:'Ma mangathèque (synchro)',public:false,files:{[GF]:{content:normSync(d)}}})});localStorage.setItem('gistId',g.id)}
+  else{
+   const g=await ghApi('/gists/'+id);const f=g.files&&g.files[GF];if(!f)throw new Error('Fichier introuvable dans le gist');
+   let txt=f.content;if(f.truncated||txt==null)txt=await (await fetch(f.raw_url)).text();
+   let rem={};try{rem=JSON.parse(txt)}catch{}
+   mergeIn(rem);
+   const out=normSync(mine());
+   if(out!==normSync(rem))await ghApi('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:out}}})})}
+  lastSync=Date.now();setCloud('☁ synchronisé '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),'#4caf50')
+ }catch(e){setCloud('☁ '+e.message,'#ff6b6b')}
+ syncBusy=false}
+function schedSync(){if(!tok())return;clearTimeout(syncT);syncT=setTimeout(syncNow,4000)}
+function enableSync(){const t=document.getElementById('ghTok').value.trim();if(t){localStorage.setItem('ghToken',t);localStorage.removeItem('gistId');document.getElementById('ghTok').value=''}
+ if(!tok()){setCloud('Colle d\'abord le jeton','#ff6b6b');return}syncNow()}
+function disableSync(){localStorage.removeItem('ghToken');localStorage.removeItem('gistId');setCloud('Synchro désactivée (tes données restent ici)')}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tok()&&Date.now()-lastSync>60000)syncNow()});
+window.addEventListener('load',()=>{if(tok())syncNow();else{const e=document.getElementById('cloud');if(e)e.textContent='☁ hors synchro'}});
 
 /* ---------- AniList ---------- */
 async function ani(query,variables){
