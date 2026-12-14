@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -82,9 +82,43 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
 #tip{position:fixed;z-index:99;pointer-events:none;background:#0f1015;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;box-shadow:0 6px 24px #0008;display:none;max-width:240px}
 #tip b{display:block}
 .step{display:flex;gap:8px}.step button{width:48px;font-size:20px}.step input{text-align:center;font-size:18px}
+
+/* ===== lecteur intégré ===== */
+#rd{position:fixed;inset:0;z-index:50;background:#0b0b0e;display:flex;flex-direction:column}
+#rd[hidden]{display:none}
+.rdTop{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:rgba(15,16,20,.95);border-bottom:1px solid var(--line);transition:transform .2s ease}
+#rd.hide .rdTop{transform:translateY(-110%)}
+.rdTop button{padding:6px 11px}.rdTop button:disabled{opacity:.35}
+.rdT{flex:1;min-width:0}.rdT b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdT small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rdSel{max-width:120px;padding:6px}
+#rdBody{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-top:58px;outline:none}
+#rdBody.pg{padding-top:0;overflow:hidden}
+.rdV img{display:block;width:100%;max-width:var(--rdw,860px);margin:0 auto;min-height:60vh;background:#15161b}
+.rdV img.ok{min-height:0;background:none}
+img.bad{min-height:0!important;cursor:pointer}
+.rdP{position:relative;height:100%;display:flex;align-items:center;justify-content:center;user-select:none}
+.rdP img{max-width:100%;max-height:100%;object-fit:contain}
+.pz{position:absolute;top:0;bottom:0;width:33%;z-index:2;cursor:pointer}
+#rdPgN{position:absolute;right:10px;bottom:10px;z-index:3;background:#000a;color:#ddd;font-size:12px;padding:3px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
+.rdBar{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:3}.rdBar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+.rdEnd{max-width:620px;margin:0 auto;padding:34px 16px 90px;text-align:center}
+.rdMsg{max-width:620px;margin:70px auto;padding:0 16px;text-align:center;color:var(--mut);line-height:1.6}
+.rdMenu{position:absolute;top:58px;right:8px;z-index:4;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:min(350px,calc(100% - 16px));max-height:calc(100% - 70px);overflow:auto;box-shadow:0 12px 34px #000b}
+.rdMenu[hidden]{display:none}
+.rdMenu label{display:block;margin:10px 0 4px;color:var(--mut);font-size:12px}.rdMenu select{width:100%}
+.rdS{max-width:860px;margin:0 auto;padding:14px 16px 70px}
+.rdHead{display:flex;gap:14px;align-items:flex-start}.rdHead img{width:112px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#2a2c36;flex:0 0 auto}
+.rdDesc{color:var(--mut);font-size:13px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.chl{display:flex;flex-direction:column;margin-top:14px}
+.chl a{display:flex;justify-content:space-between;gap:10px;padding:11px 6px;border-bottom:1px solid var(--line);color:var(--txt);text-decoration:none;cursor:pointer;font-size:14px}
+.chl a:hover{background:#ffffff08}.chl a.rd0{color:var(--mut)}.chl a.cur{background:#ff674022;border-radius:6px}
+.chl a small{color:var(--mut);font-size:12px;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:200;background:#0f1015;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px;box-shadow:0 6px 24px #000a;display:none;max-width:90vw}
+code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
 </style></head><body>
 <header><h1>📚 Ma bibliothèque de mangas</h1>
-<div><button class="primary" onclick="pending=null;openAdd()">+ Ajouter</button> <button onclick="openImp()">Importer / Sauvegarde</button></div><div id="cloud" class="help" style="width:100%;margin:4px 0 0;font-size:12px"></div></header>
+<div><button class="primary" onclick="rdFindOpen()" title="Lire n'importe quelle œuvre (touche L)">🔎 Lire</button> <button onclick="pending=null;openAdd()">+ Ajouter</button> <button onclick="openImp()">Importer / Sauvegarde</button></div><div id="cloud" class="help" style="width:100%;margin:4px 0 0;font-size:12px"></div></header>
 <main>
  <div class="tabs"><button id="tLib" class="on" onclick="tab('lib')">Bibliothèque</button><button id="tNews" onclick="tab('news')">Nouveautés<b id="nBadge" style="display:none;background:var(--acc);color:#fff;border-radius:999px;padding:0 7px;margin-left:6px;font-size:12px"></b></button><button id="tStats" onclick="tab('stats')">Statistiques</button></div>
  <section id="vLib">
@@ -108,7 +142,7 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
   <button class="chip" onclick="pick()" title="Une œuvre au hasard (touche R)">🎲 Au hasard</button></div>
  <div class="grid" id="grid"></div>
  <button class="more" id="more" onclick="more()" style="display:none"></button>
- <div class="help" style="text-align:center;margin-top:18px">Raccourcis clavier : <kbd>/</kbd> rechercher · <kbd>A</kbd> ajouter · <kbd>V</kbd> grille/liste · <kbd>R</kbd> au hasard · <kbd>G</kbd> bibliothèque · <kbd>N</kbd> nouveautés · <kbd>T</kbd> stats</div>
+ <div class="help" style="text-align:center;margin-top:18px">Raccourcis clavier : <kbd>/</kbd> rechercher · <kbd>L</kbd> lire une œuvre · <kbd>A</kbd> ajouter · <kbd>V</kbd> grille/liste · <kbd>R</kbd> au hasard · <kbd>G</kbd> bibliothèque · <kbd>N</kbd> nouveautés · <kbd>T</kbd> stats</div>
  </section>
  <section id="vNews" style="display:none">
   <div class="sec"><h2>Suivi automatique</h2><span class="help" id="newsAt" style="margin:0"></span></div>
@@ -160,12 +194,13 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
  <span><button onclick="dEdit.close()">Annuler</button> <button class="primary" onclick="saveEdit()">OK</button></span></div></dialog>
 
 <dialog id="dRead"><h3 style="margin-top:0" id="rTitle"></h3>
- <div class="row" style="margin:0"><button class="primary" style="flex:1" onclick="nextCh()" id="rNext"></button></div>
+ <div class="row" style="margin:0"><button class="primary" style="flex:1" onclick="dRead.close();openReader({libId:readId,next:1})" id="rNext"></button></div>
  <div class="help" id="rOut"></div>
+ <div class="row" style="margin:8px 0 0"><button style="flex:1" id="rLink" onclick="openTab(lib[readId].url)">↗ Ouvrir mon lien enregistré</button></div>
  <label>Éditions officielles en anglais</label><div id="rOff"></div>
  <div class="help">Souvent gratuites et légales. Je n'ai pas pu tester ces adresses depuis mon côté : dis-moi si l'une tombe à côté.</div>
  <label>Autres sites</label><div id="rLinks"></div>
- <div class="help">L'étoile garde le site comme lien par défaut de cette œuvre : le bouton « 📖 Lire » ira directement dessus.</div>
+ <div class="help">L'étoile garde le site comme lien de cette œuvre : il apparaît en haut de cette fenêtre et dans le lecteur quand MangaDex n'a pas le chapitre.</div>
  <label>Ou colle ton propre lien pour cette œuvre</label>
  <input id="rUrl" placeholder="https://…">
  <div class="row" style="margin-top:8px"><button class="primary" onclick="saveUrl()">Garder ce lien</button><button onclick="clrUrl()">Oublier</button></div>
@@ -189,6 +224,8 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
  <div class="row" style="margin-top:8px"><button class="primary" onclick="catchUp()">Caler sur le dernier chapitre sorti</button></div>
  <div class="help">Pour tous les mangas du statut choisi : « chapitres lus » = numéro du dernier chapitre publié sur MangaDex jusqu'à cette date (écrase les valeurs actuelles). Les mangas dont tu as fixé toi-même le chapitre sont ignorés. Pour « à jour », mets la date d'aujourd'hui. Garde cet écran ouvert et allumé : ~1 s par manga.</div>
  <div id="cuOut" class="help"></div>
+ <label>Lecteur intégré</label>
+ <div class="row" style="margin:0"><button onclick="openProxy()">Relais MangaDex…</button><span class="help" style="margin:0" id="pxState"></span></div>
  <label>Synchroniser téléphone ⇄ PC</label>
  <div class="help">1) <a href="https://github.com/settings/tokens/new?scopes=gist&description=Mangatheque%20sync" target="_blank" rel="noopener" style="color:#ff9d3c">Crée un jeton GitHub</a> (classique, uniquement la case « gist », durée « No expiration »), copie-le. 2) Colle-le ci-dessous, ici <b>et</b> sur chaque appareil (téléphone, appli installée, PC). Tes données sont stockées dans un Gist <b>privé</b> de ton compte.</div>
  <input id="ghTok" type="password" placeholder="ghp_… (jeton gist)" autocomplete="off">
@@ -201,6 +238,43 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
   <input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importFile(this)"></div>
  <div class="help">Tes données sont gardées dans ce navigateur uniquement. Copie une sauvegarde de temps en temps (ou pour passer d'un appareil à l'autre).</div>
  <div class="err" id="eImp"></div><div style="text-align:right;margin-top:10px"><button onclick="dImp.close()">Fermer</button></div></dialog>
+
+<div id="toast"></div>
+<div id="rd" hidden>
+ <div class="rdTop">
+  <button onclick="rdClose()" title="Fermer (Échap)">✕</button>
+  <div class="rdT"><b id="rdTitle"></b><small id="rdSub"></small></div>
+  <button id="rdP" onclick="rdStep(-1)" title="Chapitre précédent (P)">‹</button>
+  <select id="rdSel" onchange="rdOpenCh(+this.value);this.blur()" title="Aller au chapitre"></select>
+  <button id="rdN" onclick="rdStep(1)" title="Chapitre suivant (N)">›</button>
+  <button onclick="rdMenu()" title="Réglages">⚙</button>
+ </div>
+ <div class="rdMenu" id="rdMenu" hidden></div>
+ <div id="rdBody" tabindex="-1"></div>
+ <span id="rdPgN" hidden></span>
+ <div class="rdBar"><i id="rdProg"></i></div>
+</div>
+
+<dialog id="dFind"><h3 style="margin-top:0">Lire n'importe quelle œuvre</h3>
+ <input id="fq" placeholder="Titre : manga, manhwa, manhua…" oninput="findDeb()" autocomplete="off">
+ <label style="display:flex;gap:8px;align-items:center;margin:8px 0 0;color:var(--mut);font-size:13px"><input type="checkbox" id="fAv" checked onchange="doFind()" style="width:auto"> Seulement les œuvres lisibles ici (chapitres disponibles dans ta langue)</label>
+ <div id="fRes" style="margin-top:8px;max-height:60vh;overflow:auto"></div><div class="err" id="fErr"></div>
+ <div class="help">Catalogue MangaDex (titres anglais, romaji, coréens, chinois…). Touche une œuvre pour voir ses chapitres et la lire ici.</div>
+ <div style="text-align:right;margin-top:10px"><button onclick="dFind.close()">Fermer</button></div></dialog>
+
+<dialog id="dProxy"><h3 style="margin-top:0">Relais MangaDex</h3>
+ <div class="help" style="font-size:13px;color:var(--txt);margin-top:0">MangaDex refuse les requêtes venant d'un autre site que le sien. Le lecteur doit donc passer par un <b>relais</b>. Sans réglage, il essaie des relais publics gratuits, souvent lents ou saturés. Ton propre relais est gratuit, se crée en 5 minutes et marche bien mieux :</div>
+ <ol style="font-size:13px;padding-left:20px;margin:10px 0;line-height:1.55">
+  <li>Crée un compte gratuit sur <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener" style="color:#ff9d3c">Cloudflare</a>.</li>
+  <li>Va dans <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Hello World</b>. Nomme-le <code>mangadex-relais</code> puis <b>Deploy</b>.</li>
+  <li>Clique sur <b>Edit code</b>, efface tout, colle le code du relais (bouton ci-dessous) puis <b>Deploy</b>.</li>
+  <li>Copie l'adresse affichée (<code>https://mangadex-relais.….workers.dev</code>) et colle-la ici.</li></ol>
+ <button onclick="copyWorker(this)">📋 Copier le code du relais</button>
+ <label>Adresse de ton relais</label><input id="pxUrl" placeholder="https://mangadex-relais.ton-nom.workers.dev" autocomplete="off">
+ <div class="row" style="margin-top:8px"><button class="primary" onclick="saveProxy()">Enregistrer et tester</button><button onclick="testProxy()">Tester la connexion</button></div>
+ <div id="pxOut" class="help"></div>
+ <div class="help">L'adresse passe sur tes autres appareils avec la synchro GitHub. Laisse vide pour revenir aux relais publics.</div>
+ <div style="text-align:right;margin-top:10px"><button onclick="dProxy.close()">Fermer</button></div></dialog>
 
 <script>
 const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('fr-FR');
@@ -220,7 +294,7 @@ const save=()=>{const now=Date.now();
 const GF='mangatheque.json',tok=()=>localStorage.getItem('ghToken')||'';
 let syncBusy=false,syncT=null,lastSync=0;
 const sortO=o=>{const r={};Object.keys(o||{}).sort().forEach(k=>r[k]=o[k]);return r};
-const normSync=d=>JSON.stringify({v:1,lib:sortO(d.lib),dead:sortO(d.dead),seedDone:[...new Set(d.seedDone||[])].sort(),hist:sortO(d.hist)});
+const normSync=d=>JSON.stringify({v:1,lib:sortO(d.lib),dead:sortO(d.dead),seedDone:[...new Set(d.seedDone||[])].sort(),hist:sortO(d.hist),proxy:d.proxy||''});
 function setCloud(t,c){const e=document.getElementById('cloud');if(e){e.textContent=t;e.style.color=c||''}const o=document.getElementById('syncOut');if(o){o.textContent=t;o.style.color=c||''}}
 async function ghApi(path,opt){const r=await fetch(path.startsWith('http')?path:'https://api.github.com'+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json','Content-Type':'application/json'}}));if(r.status===401)throw new Error('Jeton refusé (401)');if(!r.ok)throw new Error('GitHub '+r.status);return r.json()}
 function mergeIn(r){
@@ -233,8 +307,9 @@ function mergeIn(r){
  localStorage.setItem('mlib2',JSON.stringify(lib));localStorage.setItem('mdead2',JSON.stringify(dead));
  for(const d in (r.hist||{})){hist[d]=hist[d]||{};for(const id in r.hist[d])hist[d][id]=Math.max(hist[d][id]||0,r.hist[d][id])}
  saveHist();
+ if(r.proxy&&!cfg.proxy){cfg.proxy=r.proxy;localStorage.setItem('mcfg2',JSON.stringify(cfg))}
  sig.clear();for(const id in lib)sig.set(id,isg(lib[id]));render();if($('vStats')&&$('vStats').style.display!=='none')renderStats()}
-const mine=()=>({lib,dead,seedDone:JSON.parse(localStorage.getItem('seedDone')||'[]'),hist});
+const mine=()=>({lib,dead,seedDone:JSON.parse(localStorage.getItem('seedDone')||'[]'),hist,proxy:cfg.proxy||''});
 async function syncNow(){
  if(!tok()||syncBusy)return;syncBusy=true;setCloud('☁ synchro…');
  try{
@@ -317,12 +392,13 @@ async function aniFind(q,strict){
 const MDLANG={ja:'JP',ko:'KR',zh:'CN','zh-hk':'CN','zh-ro':'CN'};
 function mdToManga(c){
   const a=c.attributes,cv=(c.relationships.find(x=>x.type==='cover_art')||{}).attributes;
-  return{id:'m'+c.id,mdId:c.id,title:a.title.en||Object.values(a.title)[0]||'?',country:MDLANG[a.originalLanguage]||'OTHER',
+  const alt=(a.altTitles||[]).find(o=>o.en);
+  return{id:'m'+c.id,mdId:c.id,title:a.title.en||(alt&&alt.en)||Object.values(a.title)[0]||'?',country:MDLANG[a.originalLanguage]||'OTHER',
     genres:a.tags.filter(t=>t.attributes.group==='genre').map(t=>t.attributes.name.en).filter(Boolean),
     cover:cv?`https://uploads.mangadex.org/covers/${c.id}/${cv.fileName}.256.jpg`:null,total:a.lastChapter&&!isNaN(+a.lastChapter)?+a.lastChapter:null,status:'reading',read:0,site:'',ppc:null};
 }
 async function mdList(q){
-  const r=await mdApi('/manga',{title:q,limit:8,'includes[]':['cover_art'],'contentRating[]':RATING});
+  const r=await mdApi('/manga',{title:q,limit:8,'includes[]':['cover_art'],'contentRating[]':RATING,'order[relevance]':'desc'});
   return r.data.filter(x=>!Object.values(x.attributes.title).some(t=>/colou?red/i.test(t)));
 }
 async function mdFind(t){
@@ -388,7 +464,7 @@ async function runBulk(items,isSeed){
 }
 /* ---------- introuvables ---------- */
 let pending=null;
-function openImp(){renderNF();dImp.showModal()}
+function openImp(){renderNF();$('pxState').textContent=cfg.proxy?'relais perso enregistré ✓':'pas de relais perso';dImp.showModal()}
 function renderNF(){const l=getNF();$('nfBox').style.display=l.length?'block':'none';$('nfN').textContent=l.length;
   $('nfList').innerHTML=l.map((x,i)=>`<div class="res" style="cursor:default"><div style="flex:1"><b>${esc(x.t)}</b><br><small style="color:var(--mut)">${ST[x.status]||''}</small></div><button onclick="fixNF(${i},'s')">Chercher</button><button onclick="fixNF(${i},'m')">À la main</button></div>`).join('')}
 function fixNF(i,mode){const it=getNF()[i];if(!it)return;pending=it;if(mode==='m')openMan(it.t);else{openAdd();$('sq').value=it.t;doSearch()}}
@@ -415,13 +491,28 @@ async function loadSeed(){
 }
 
 /* ---------- caler sur une date (MangaDex, lecture publique) ---------- */
-let mdLast=0;
-async function mdApi(p,params){
-  const u=new URL('https://api.mangadex.org'+p);
+let mdLast=0,mdRoute=null;
+/* MangaDex n'accepte les appels navigateur que depuis son propre site : on passe par un relais.
+   Ordre : relais perso (Cloudflare Worker) → appel direct (marche en local) → relais publics. */
+const MDB='https://api.mangadex.org';
+const MDROUTES=[
+ {k:'ton relais',own:1,f:u=>cfg.proxy?cfg.proxy+u.slice(MDB.length):null},
+ {k:'accès direct',own:1,f:u=>u},
+ {k:'relais public corsproxy.io',f:u=>'https://corsproxy.io/?url='+encodeURIComponent(u)},
+ {k:'relais public allorigins',f:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)}];
+async function mdFetch(u){
+  const order=mdRoute?[mdRoute,...MDROUTES.filter(r=>r!==mdRoute)]:MDROUTES;
+  for(const r of order){const url=r.f(u);if(!url)continue;
+    try{const res=await fetch(url,{cache:'no-store'});
+      if(res.ok||res.status===429||res.status===404||(r.own&&res.status<500)){mdRoute=r;return res}}catch(e){}
+    if(r===mdRoute)mdRoute=null}
+  const e=new Error('MangaDex injoignable depuis ce navigateur');e.net=true;throw e}
+async function mdApi(p,params={}){
+  const u=new URL(MDB+p);
   for(const[k,v]of Object.entries(params))Array.isArray(v)?v.forEach(x=>u.searchParams.append(k,x)):u.searchParams.set(k,v);
   for(let t=0;t<6;t++){
     const w=260-(Date.now()-mdLast);if(w>0)await new Promise(r=>setTimeout(r,w));mdLast=Date.now();
-    const r=await fetch(u);
+    const r=await mdFetch(u.toString());
     if(r.status===429){await new Promise(r=>setTimeout(r,2500*(t+1)));continue}
     if(!r.ok)throw new Error('MangaDex '+r.status);return r.json();
   }
@@ -458,7 +549,7 @@ async function catchUp(){
       if(best===null){none.push(m.title);continue}
       m.read=Math.floor(best);ok++;
     }catch(e){
-      if(e instanceof TypeError){out.style.color='#ff7b7b';out.textContent="MangaDex n'est pas joignable depuis ton navigateur (blocage CORS ou réseau). "+ok+' mangas déjà mis à jour.';save();render();return}
+      if(e.net){out.style.color='#ff7b7b';out.textContent="MangaDex n'est pas joignable depuis ton navigateur : configure le relais MangaDex (bouton « Relais MangaDex… » plus haut). "+ok+' mangas déjà mis à jour.';save();render();return}
       miss.push(m.title);
     }
     if(i%10===9){save();render()}
@@ -492,10 +583,10 @@ const OFFICIELS=[
  {n:'Chercher une édition officielle',u:t=>'https://www.google.com/search?q='+ENC('"'+t+'" official english read'),all:1}];
 let readId=null;
 const openTab=u=>window.open(u,'_blank','noopener');
-function goRead(id){const m=lib[id];if(m.url)openTab(m.url);else openRead(id)}
+function goRead(id){openReader({libId:id,next:1})}
 function openRead(id){readId=id;const m=lib[id];
- $('rTitle').textContent=m.title;$('rOut').textContent='';$('rUrl').value=m.url||'';
- $('rNext').textContent='Chapitre '+(m.read+1)+' sur MangaDex';
+ $('rTitle').textContent=m.title;$('rOut').textContent='';$('rUrl').value=m.url||'';$('rLink').parentNode.style.display=m.url?'':'none';
+ $('rNext').textContent='📖 Lire le chapitre '+(m.read+1)+' ici (lecteur intégré)';
  const kr=m.country==='KR'||m.country==='CN';
  const sel=g=>g.filter(r=>r.all||(kr?r.kr:r.jp));
  const row=r=>{const u=r.u(m.title);
@@ -506,7 +597,7 @@ function openRead(id){readId=id;const m=lib[id];
  dRead.showModal()}
 function pickUrl(u){lib[readId].url=u;save();openRead(readId)}
 function saveUrl(){const u=$('rUrl').value.trim();if(!/^https?:\/\//.test(u)){$('rOut').textContent='Lien invalide (il doit commencer par http).';return}
- lib[readId].url=u;save();$('rOut').textContent='Lien gardé ✓ — « 📖 Lire » ouvrira ce lien.'}
+ lib[readId].url=u;save();$('rOut').textContent='Lien gardé ✓';$('rLink').parentNode.style.display=''}
 function clrUrl(){delete lib[readId].url;save();$('rUrl').value='';$('rOut').textContent='Lien oublié.';openRead(readId)}
 async function findMd(m){
   if(m.mdId)return m.mdId;
@@ -517,16 +608,6 @@ async function findMd(m){
   if(!c){const n=norm(m.title);c=r.data.find(x=>[...Object.values(x.attributes.title),...(x.attributes.altTitles||[]).flatMap(o=>Object.values(o))].some(t=>norm(t)===n))}
   if(!c)return null;
   m.mdId=c.id;save();return c.id}
-async function nextCh(){
-  const m=lib[readId],want=m.read+1,w=window.open('about:blank','_blank');
-  $('rOut').textContent='Recherche du chapitre '+want+'…';
-  try{
-    const id=await findMd(m);
-    if(!id){$('rOut').textContent='Pas trouvé sur MangaDex — essaie les sites ci-dessous.';if(w)w.location=READERS[0].u(m.title);return}
-    const r=await mdApi('/chapter',{manga:id,chapter:String(want),'translatedLanguage[]':'en','contentRating[]':RATING,limit:5});
-    if(r.data&&r.data.length){if(w)w.location='https://mangadex.org/chapter/'+r.data[0].id;$('rOut').textContent='Chapitre '+want+' ouvert.';dRead.close()}
-    else{if(w)w.location='https://mangadex.org/title/'+id;$('rOut').textContent='Chapitre '+want+' absent en anglais sur MangaDex : j\'ai ouvert la fiche du manga.'}
-  }catch(e){$('rOut').textContent='Erreur : '+e.message;if(w)w.location=READERS[0].u(m.title)}}
 function quick(id){lib[id].read++;lib[id].edited=true;logCh(id,1);if(lib[id].status==='plan_to_read')lib[id].status='reading';save();render()}
 
 /* ---------- sauvegarde ---------- */
@@ -603,9 +684,10 @@ document.addEventListener('keydown',e=>{
   const t=e.target.tagName;if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'){if(e.key==='Escape'&&e.target.id==='q'){e.target.value='';render();e.target.blur()}return}
   if(document.querySelector('dialog[open]'))return;
+  if(!$('rd').hidden){rdKey(e);return}
   if(e.key==='/'||e.key==='s'){e.preventDefault();$('q').focus()}
   else if(e.key==='g')tab('lib');else if(e.key==='t')tab('stats');else if(e.key==='n')tab('news');
-  else if(e.key==='a'){pending=null;openAdd()}else if(e.key==='r')pick();
+  else if(e.key==='a'){pending=null;openAdd()}else if(e.key==='l'){e.preventDefault();rdFindOpen()}else if(e.key==='r')pick();
   else if(e.key==='v')setView(cfg.view==='list'?'grid':'list');
 });
 
@@ -747,6 +829,238 @@ let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(
 const VIEWS={lib:'vLib',news:'vNews',stats:'vStats'},TABB={lib:'tLib',news:'tNews',stats:'tStats'};
 function tab(n){for(const k in VIEWS){$(VIEWS[k]).style.display=k===n?'':'none';$(TABB[k]).classList.toggle('on',k===n)}
  history.replaceState(null,'','#'+n);if(n==='stats')renderStats();if(n==='news')renderNews()}
+
+/* ===== Lecteur intégré (chapitres MangaDex) ===== */
+cfg.rd=cfg.rd||{};
+let R=null,rdObs=[];
+const LANGS={en:['en'],fr:['fr','en'],fro:['fr']},LANGN={en:'anglais',fr:'français puis anglais',fro:'français'};
+const rdLangs=()=>LANGS[cfg.rdLang]||LANGS.en,langName=()=>LANGN[cfg.rdLang]||LANGN.en;
+const MDST={ongoing:'en cours',completed:'terminé',hiatus:'en pause',cancelled:'annulé'};
+const chLabel=c=>c.n==null?(c.t||'Oneshot'):'Chapitre '+c.key;
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2600)}
+function rdStop(){rdObs.forEach(o=>o.disconnect());rdObs=[];$('rdBody').onscroll=null;$('rdPgN').hidden=true;rdProg(0)}
+function rdProg(f){$('rdProg').style.width=Math.max(0,Math.min(1,f))*100+'%'}
+function rdMsg(html){rdStop();const b=$('rdBody');b.className='';b.innerHTML='<div class="rdMsg">'+html+'</div>';b.scrollTop=0}
+function rdShow(){$('rd').hidden=false;$('rd').classList.remove('hide');$('rdMenu').hidden=true;document.body.style.overflow='hidden';
+  if(!(history.state&&history.state.rd))history.pushState({rd:1},'')}
+function rdClose(fromPop){if($('rd').hidden)return;rdStop();$('rd').hidden=true;$('rdBody').innerHTML='';$('rdMenu').hidden=true;R=null;
+  document.body.style.overflow='';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  if(!fromPop&&history.state&&history.state.rd)history.back();
+  render();if($('vNews').style.display!=='none')renderNews()}
+addEventListener('popstate',()=>{if(!$('rd').hidden)rdClose(true)});
+function libFor(d){const a=d.attributes,al=a.links&&a.links.al,all=Object.values(lib);
+  const ns=new Set([...Object.values(a.title),...(a.altTitles||[]).flatMap(o=>Object.values(o))].map(nz).filter(Boolean));
+  return all.find(m=>m.mdId===d.id)||(al&&lib['a'+al])||lib['m'+d.id]||all.find(m=>ns.has(nz(m.title)))||null}
+
+/* o : {libId} depuis la bibliothèque, {md,title} depuis la recherche ; next:1 = ouvrir directement le chapitre à lire */
+async function openReader(o){
+  rdShow();const m=o.libId?lib[o.libId]:null;
+  R={o,libId:o.libId||null,md:o.md||(m&&m.mdId)||null,title:m?m.title:(o.title||''),chs:[],idx:-1,atc:{},gid:null};
+  $('rdTitle').textContent=R.title||'Chargement…';$('rdSub').textContent='';$('rdSel').innerHTML='';$('rdP').disabled=$('rdN').disabled=true;
+  rdMsg('Chargement…');const my=R;
+  try{
+    if(!R.md&&m)R.md=await findMd(m);
+    if(R!==my)return;
+    if(!R.md){rdNotFound(m);return}
+    const[info,chs]=await Promise.all([mdApi('/manga/'+R.md,{'includes[]':['cover_art']}),rdFeed(R.md)]);
+    if(R!==my)return;
+    R.info=info.data;R.chs=chs;const a=R.info.attributes;
+    if(!R.libId){const f=libFor(R.info);if(f)R.libId=f.id}
+    if(R.libId&&lib[R.libId]&&lib[R.libId].mdId!==R.md){lib[R.libId].mdId=R.md;save()}
+    if(!R.title){R.title=mdToManga(R.info).title;$('rdTitle').textContent=R.title}
+    const st=cfg.rd[R.md]||{};R.mode=st.mode||(a.originalLanguage==='ja'?'page':'scroll');R.dir=st.dir||'ltr';
+    rdFillSel();
+    if(o.next&&R.libId){const read=lib[R.libId].read,i=R.chs.findIndex(c=>c.n!=null&&c.n>read);
+      if(i>=0){rdOpenCh(i);return}
+      rdSeries(R.chs.length?'Tu es à jour : rien après le chapitre '+fmt(read)+' en '+langName()+' sur MangaDex.':'');return}
+    rdSeries();
+  }catch(e){if(R===my)rdErr(e,()=>openReader(o))}
+}
+async function rdFeed(id){
+  const all=[];
+  for(let off=0;off<10000;off+=500){
+    const r=await mdApi('/manga/'+id+'/feed',{limit:500,offset:off,'translatedLanguage[]':rdLangs(),'order[volume]':'asc','order[chapter]':'asc','contentRating[]':RATING,'includes[]':['scanlation_group']});
+    all.push(...r.data);if(off+500>=r.total)break}
+  const by=new Map(),L=rdLangs();
+  for(const c of all){const a=c.attributes;if(a.isUnavailable&&!a.externalUrl)continue;
+    const num=a.chapter!=null&&a.chapter!==''&&!isNaN(+a.chapter)?+a.chapter:null;
+    const key=num!=null?String(num):a.chapter||'x'+c.id;
+    const gr=c.relationships.find(x=>x.type==='scanlation_group');
+    const v={id:c.id,lang:a.translatedLanguage,ext:a.externalUrl||null,at:a.readableAt||a.publishAt||'',g:gr&&gr.attributes?gr.attributes.name:'',gid:gr?gr.id:''};
+    if(!v.ext&&!a.pages)continue;
+    if(!by.has(key))by.set(key,{key,n:num,t:'',vs:[]});
+    const e=by.get(key);e.vs.push(v);if(!e.t&&a.title)e.t=a.title}
+  const l=[...by.values()];
+  for(const c of l){c.vs.sort((x,y)=>L.indexOf(x.lang)-L.indexOf(y.lang)||(!!x.ext-!!y.ext)||y.at.localeCompare(x.at));c.allExt=c.vs.every(v=>v.ext)}
+  return l.sort((a,b)=>(a.n==null)-(b.n==null)||(a.n||0)-(b.n||0))}
+function rdVer(c){const b=c.vs[0];return(R.gid&&c.vs.find(v=>v.gid===R.gid&&v.lang===b.lang&&!v.ext))||b}
+function rdFillSel(){$('rdSel').innerHTML=R.chs.map((c,i)=>`<option value="${i}">${esc(c.n==null?(c.t||'Oneshot').slice(0,18):'Ch. '+c.key)}</option>`).join('')}
+function rdStep(d){if(!R)return;const i=(R.idx<0?-1:R.idx)+d;if(i>=0&&i<R.chs.length)rdOpenCh(i)}
+
+async function rdOpenCh(i,o={}){
+  if(!R||!R.chs[i])return;
+  const c=R.chs[i];R.idx=i;R.done=false;R.page=0;R.at=null;R.retry=()=>rdOpenCh(i,o);
+  const v=(R.verId&&c.vs.find(x=>x.id===R.verId))||rdVer(c);R.verId=null;R.v=v;if(v.gid&&!v.ext)R.gid=v.gid;
+  $('rdSel').value=i;$('rdP').disabled=i<=0;$('rdN').disabled=i>=R.chs.length-1;$('rdMenu').hidden=true;$('rd').classList.remove('hide');
+  $('rdSub').textContent=chLabel(c)+(c.t&&c.n!=null?' — '+c.t:'')+(v.g?' · '+v.g:'')+(v.lang!=='en'?' · '+v.lang.toUpperCase():'');
+  if(v.ext){rdMsg(`<b style="color:var(--txt)">${esc(chLabel(c))}</b> est publié officiellement hors de MangaDex.<br><br>
+    <a class="chip on" style="display:inline-block" href="${esc(v.ext)}" target="_blank" rel="noopener" onclick="rdReachedEnd()">Le lire sur le site officiel ↗</a>
+    <div class="row" style="justify-content:center;margin-top:16px">${i>0?'<button onclick="rdStep(-1)">‹ Précédent</button>':''}${i<R.chs.length-1?'<button onclick="rdStep(1)">Suivant ›</button>':''}<button onclick="rdSeries()">☰ Chapitres</button></div>`);return}
+  rdMsg('Chargement du '+esc(chLabel(c).toLowerCase())+'…');const my=R;
+  try{const at=await rdAt(v.id);if(R!==my||R.idx!==i)return;R.at=at;rdRender(o.end)}
+  catch(e){if(R===my&&R.idx===i)rdErr(e,R.retry)}
+}
+async function rdAt(id,force){
+  const c=R.atc[id];if(c&&!force&&Date.now()-c.t<10*60e3)return c;
+  const r=await mdApi('/at-home/server/'+id);
+  return R.atc[id]={id,t:Date.now(),base:r.baseUrl,hash:r.chapter.hash,data:r.chapter.data,ds:r.chapter.dataSaver}}
+const rdQ=()=>cfg.rdq||(navigator.connection&&navigator.connection.saveData?'ds':'hq');
+function rdSrc(at,k,alt){const ds=rdQ()==='ds'&&at.ds&&at.ds.length===at.data.length;
+  const p=(ds?'/data-saver/':'/data/')+at.hash+'/'+(ds?at.ds:at.data)[k];return(alt?'https://uploads.mangadex.org':at.base)+p}
+/* image en échec : 1) nouveau serveur MangaDex@Home 2) serveur principal 3) bouton réessayer */
+async function rdImgErr(im){
+  if(!R||!R.at)return;const my=R,k=+im.dataset.k,t=+(im.dataset.t||0);im.dataset.t=t+1;
+  if(t===0){if(Date.now()-R.at.t>4000){if(!R.atP)R.atP=rdAt(R.v.id,true).catch(()=>my.at).finally(()=>setTimeout(()=>my.atP=null,8000));R.at=await R.atP}
+    if(R===my)im.src=rdSrc(R.at,k)}
+  else if(t===1)im.src=rdSrc(R.at,k,true);
+  else{im.classList.add('bad');im.src=rdBad(k);
+    im.onclick=e=>{e.stopPropagation();im.dataset.t=0;im.classList.remove('bad');im.onclick=null;im.src=rdSrc(R.at,k)}}}
+const rdBad=k=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="220"><rect width="800" height="220" fill="#15161b"/><text x="400" y="118" fill="#8b90a0" font-family="system-ui,sans-serif" font-size="26" text-anchor="middle">Page ${k+1} indisponible · touche pour réessayer</text></svg>`);
+
+function rdRender(end){
+  rdStop();const b=$('rdBody'),n=R.at.data.length;
+  if(R.mode==='scroll'){
+    b.className='rdV';b.innerHTML='';b.style.setProperty('--rdw',(cfg.rdw||860)+'px');
+    const box=document.createElement('div');
+    for(let k=0;k<n;k++){const im=document.createElement('img');im.dataset.k=k;im.alt='';im.decoding='async';
+      im.onload=()=>im.classList.add('ok');im.onerror=()=>rdImgErr(im);box.appendChild(im)}
+    b.appendChild(box);b.insertAdjacentHTML('beforeend',rdEndHTML());
+    const lo=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const im=e.target;lo.unobserve(im);if(!im.src)im.src=rdSrc(R.at,+im.dataset.k)}},{root:b,rootMargin:'0px 0px 3000px 0px'});
+    box.querySelectorAll('img').forEach(im=>lo.observe(im));
+    const eo=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))rdReachedEnd()},{root:b});eo.observe($('rdEnd'));
+    rdObs=[lo,eo];R.lastY=0;b.scrollTop=end?b.scrollHeight:0;
+    b.onscroll=()=>{const y=b.scrollTop,h=b.scrollHeight-b.clientHeight;rdProg(h>0?y/h:0);
+      if(h>0&&y/h>.6)rdPrefetch();
+      if(y>R.lastY+14&&y>120)$('rd').classList.add('hide');else if(y<R.lastY-14)$('rd').classList.remove('hide');R.lastY=y};
+    b.onclick=e=>{if(e.target.tagName==='IMG'&&!e.target.classList.contains('bad'))$('rd').classList.toggle('hide')};
+  }else{
+    b.className='pg';b.onclick=null;
+    b.innerHTML=`<div class="rdP"><img id="rdImg" alt=""><div class="pz" style="left:0" onclick="rdTap(-1)"></div><div class="pz" style="left:33%;width:34%" onclick="$('rd').classList.toggle('hide')"></div><div class="pz" style="right:0" onclick="rdTap(1)"></div></div>`;
+    const im=$('rdImg');im.onerror=()=>rdImgErr(im);$('rdPgN').hidden=false;rdPage(end?n-1:0)}
+  b.focus({preventScroll:true})}
+function rdPage(p){
+  if(!R||!R.at)return;const n=R.at.data.length;
+  if(p<0){if(R.idx>0)rdOpenCh(R.idx-1,{end:1});return}
+  if(p>=n){rdStop();const b=$('rdBody');b.className='';b.innerHTML=rdEndHTML(true);rdProg(1);rdReachedEnd();return}
+  if(!$('rdImg')){rdRender();if(p===0)return}
+  R.page=p;const im=$('rdImg');im.dataset.k=p;im.dataset.t=0;im.classList.remove('bad');im.src=rdSrc(R.at,p);
+  for(let k=p+1;k<=p+3&&k<n;k++){const x=new Image();x.src=rdSrc(R.at,k)}
+  $('rdPgN').textContent=(p+1)+' / '+n;rdProg((p+1)/n);if(p>=n*.6)rdPrefetch()}
+function rdTap(d){rdPage(R.page+(R.dir==='rtl'?-d:d))}
+function rdEndHTML(page){const nx=R.chs[R.idx+1],c=R.chs[R.idx];
+  return `<div class="rdEnd" id="rdEnd"><div class="help" style="margin:0 0 12px">Fin du ${esc(chLabel(c).toLowerCase())}${R.libId&&c.n!=null?' · progression enregistrée':''}</div>
+   ${nx?`<button class="primary" style="width:100%;padding:14px;font-size:16px" onclick="rdOpenCh(${R.idx+1})">${esc(chLabel(nx))}${nx.allExt?' (officiel ↗)':''} ›</button>`:'<div class="help" style="color:var(--txt)">C’était le dernier chapitre disponible ✓</div>'}
+   <div class="row" style="justify-content:center;margin-top:12px">${page?`<button onclick="rdRender(1)">‹ Dernière page</button>`:''}<button onclick="rdSeries()">☰ Chapitres</button>${R.libId?'':'<button onclick="rdAddLib()">+ Ajouter à ma bibliothèque</button>'}</div></div>`}
+function rdPrefetch(){const c=R&&R.chs[R.idx+1];if(!c||R.pf===R.idx)return;R.pf=R.idx;const v=rdVer(c);if(v.ext)return;
+  rdAt(v.id).then(at=>{for(let k=0;k<Math.min(3,at.data.length);k++){const x=new Image();x.src=rdSrc(at,k)}}).catch(()=>{})}
+function rdReachedEnd(){if(!R||R.done)return;R.done=true;rdPrefetch();
+  const c=R.chs[R.idx],m=R.libId&&lib[R.libId];if(!m||!c||c.n==null)return;const n=Math.floor(c.n);
+  if(n>m.read){logCh(R.libId,n-m.read);m.read=n;m.fixed=true;m.edited=true;if(m.status==='plan_to_read'||m.status==='on_hold')m.status='reading';
+    save();toast('✓ '+m.title+' : chapitre '+fmt(n)+' noté comme lu')}}
+
+function rdSeries(msg){
+  if(!R)return;rdStop();R.idx=-1;$('rdMenu').hidden=true;$('rd').classList.remove('hide');
+  $('rdP').disabled=$('rdN').disabled=!R.chs.length;
+  $('rdSub').textContent=R.chs.length?fmt(R.chs.length)+' chapitres · '+langName():'';
+  const a=R.info?R.info.attributes:{},cv=R.info&&(R.info.relationships.find(x=>x.type==='cover_art')||{}).attributes;
+  const cover=cv?`https://uploads.mangadex.org/covers/${R.md}/${cv.fileName}.256.jpg`:'';
+  const m=R.libId&&lib[R.libId],read=m?m.read:0,nextI=R.chs.findIndex(c=>c.n!=null&&c.n>read);
+  const desc=String((a.description&&(a.description.fr||a.description.en))||'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_#>]+/g,'').split(/\n-{3,}|\n\n\*\*/)[0].slice(0,700);
+  const meta=[CN[MDLANG[a.originalLanguage]||'OTHER'],a.year,MDST[a.status],m?'dans ta bibliothèque · lu jusqu’au '+fmt(read):''].filter(Boolean).join(' · ');
+  const b=$('rdBody');b.className='';b.onclick=null;b.scrollTop=0;
+  b.innerHTML=`<div class="rdS"><div class="rdHead">${cover?`<img src="${cover}" alt="">`:''}<div style="min-width:0">
+     <h2 style="margin:0 0 6px;font-size:19px">${esc(R.title)}</h2><div class="help" style="margin:0 0 8px">${esc(meta)}</div><div class="rdDesc">${esc(desc)}</div></div></div>
+   ${msg?`<div class="help" style="color:var(--txt);margin:14px 0 0">${esc(msg)}</div>`:''}
+   <div class="row" style="margin:14px 0 0">${R.chs.length?(nextI>=0?`<button class="primary" onclick="rdOpenCh(${nextI})">${read?'Reprendre':'Commencer'} : ${esc(chLabel(R.chs[nextI]).toLowerCase())}</button>`:'')+(nextI!==0?'<button onclick="rdOpenCh(0)">Premier chapitre</button>':''):''}
+    ${m?'':'<button onclick="rdAddLib()">+ Ajouter à ma bibliothèque</button>'}${m&&m.url?'<button onclick="openTab(lib[R.libId].url)">↗ Mon lien</button>':''}${m?'<button onclick="rdOthers()">Autres sites ↗</button>':''}</div>
+   ${R.chs.length?'':`<div class="rdMsg" style="margin:30px auto">Aucun chapitre en ${langName()} sur MangaDex pour cette œuvre, souvent parce qu’elle est sous licence.<br>Essaie une autre langue dans ⚙${m?' ou « Autres sites »':''}.</div>`}
+   <div class="chl">${R.chs.map((c,i)=>[c,i]).reverse().map(([c,i])=>{const v=c.vs[0];
+     return `<a class="${c.n!=null&&c.n<=read?'rd0':''}${i===nextI?' cur':''}" onclick="rdOpenCh(${i})"><span>${esc(chLabel(c))}${c.t&&c.n!=null?' — '+esc(c.t):''}${c.allExt?' ↗':''}</span><small>${esc([v.g,v.lang!=='en'?v.lang.toUpperCase():'',v.at?new Date(v.at).toLocaleDateString('fr-FR'):''].filter(Boolean).join(' · '))}</small></a>`}).join('')}</div></div>`}
+async function rdNotFound(m){
+  rdMsg('Recherche sur MangaDex…');let l=[];try{l=await mdList(m.title)}catch(e){if(e.net){rdErr(e,()=>openReader(R.o));return}}
+  if(!R)return;window._rnf=l;
+  rdMsg(`Je n’ai pas trouvé « ${esc(m.title)} » automatiquement sur MangaDex.${l.length?'<br>C’est l’une de celles-ci ?':''}
+   <div class="list" style="text-align:left;margin-top:12px">${l.map((x,i)=>{const o=mdToManga(x);return `<div class="li" style="cursor:pointer" onclick="rdLink(${i})"><img src="${o.cover||''}" alt=""><div class="n"><b>${esc(o.title)}</b><small>${CN[o.country]}${x.attributes.year?' · '+x.attributes.year:''}</small></div></div>`}).join('')}</div>
+   <div class="row" style="justify-content:center;margin-top:14px"><button onclick="rdFindOpen(R.title)">Chercher autrement</button><button onclick="rdOthers()">Autres sites ↗</button></div>`)}
+function rdLink(i){const x=window._rnf[i],m=lib[R.libId];m.mdId=x.id;save();openReader({libId:R.libId,next:1})}
+function rdOthers(){const id=R&&R.libId;if(!id)return;rdClose();setTimeout(()=>openRead(id),50)}
+function rdAddLib(){if(!R||!R.info)return;const o=mdToManga(R.info);o.mdId=R.md;
+  const c=R.idx>=0&&R.chs[R.idx];o.read=c&&c.n!=null&&R.done?Math.floor(c.n):0;
+  if(lib[o.id])o.read=Math.max(o.read,lib[o.id].read);lib[o.id]=Object.assign(lib[o.id]||{},o);R.libId=o.id;save();toast('Ajouté à ta bibliothèque ✓');
+  if(R.idx<0)rdSeries();else if($('rdEnd'))$('rdEnd').outerHTML=rdEndHTML(R.mode==='page'&&!$('rdImg'))}
+function rdErr(e,retry){R&&(R.retry=retry);
+  rdMsg(e.net?`MangaDex n’est pas joignable depuis ce navigateur : il bloque les appels venant d’autres sites, et les relais publics n’ont pas répondu.<br><br>
+    Crée ton relais gratuit (5 minutes, une seule fois) :<br><br><button class="primary" onclick="openProxy()">Configurer le relais</button> <button onclick="R.retry()">Réessayer</button>`
+   :`Erreur : ${esc(e.message)}<br><br><button onclick="R.retry()">Réessayer</button>`)}
+function rdSet(k,v){if(!R)return;R[k]=v;cfg.rd[R.md]=Object.assign(cfg.rd[R.md]||{},{[k]:v});save();rdRe()}
+function rdRe(){if(R&&R.idx>=0&&R.at)rdRender()}
+async function rdLang(v){cfg.rdLang=v;save();if(!R||!R.md)return;const cur=R.idx>=0?R.chs[R.idx].key:null;rdMsg('Chargement…');
+  try{R.chs=await rdFeed(R.md);rdFillSel();const i=cur==null?-1:R.chs.findIndex(c=>c.key===cur);if(i>=0)rdOpenCh(i);else rdSeries()}catch(e){rdErr(e,()=>rdLang(v))}}
+function rdFull(){const el=document.documentElement;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});else toast('Plein écran indisponible sur cet appareil')}
+function rdMenu(){const mn=$('rdMenu');if(!mn.hidden){mn.hidden=true;return}if(!R)return;
+  const c=R.idx>=0?R.chs[R.idx]:null,sel=(v,o)=>o.map(([k,t])=>`<option value="${k}"${k==v?' selected':''}>${t}</option>`).join('');
+  mn.innerHTML=`<label>Affichage</label><select onchange="rdSet('mode',this.value)">${sel(R.mode,[['scroll','Défilement vertical (webtoon)'],['page','Page par page']])}</select>
+   <label>Sens des pages (page par page)</label><select onchange="rdSet('dir',this.value)">${sel(R.dir,[['ltr','Gauche → droite'],['rtl','Droite → gauche (manga japonais)']])}</select>
+   <label>Largeur (défilement vertical)</label><select onchange="cfg.rdw=+this.value;save();rdRe()">${sel(cfg.rdw||860,[[600,'Étroite'],[860,'Normale'],[1200,'Large'],[4000,'Toute la largeur']])}</select>
+   <label>Qualité des images</label><select onchange="cfg.rdq=this.value;save();rdRe()">${sel(rdQ(),[['hq','Haute'],['ds','Économie de données']])}</select>
+   <label>Langue des chapitres</label><select onchange="rdLang(this.value)">${sel(cfg.rdLang||'en',[['en','Anglais'],['fr','Français, sinon anglais'],['fro','Français uniquement']])}</select>
+   ${c&&c.vs.length>1?`<label>Version de ce chapitre</label><select onchange="R.verId=this.value;rdOpenCh(R.idx)">${sel(R.v.id,c.vs.map(v=>[v.id,esc((v.g||'Sans groupe')+' · '+v.lang.toUpperCase()+(v.ext?' · officiel ↗':''))]))}</select>`:''}
+   <div class="row" style="margin-top:14px"><button onclick="rdFull()">⛶ Plein écran</button><button onclick="rdSeries()">☰ Chapitres</button>
+    ${R.libId?'<button onclick="rdOthers()">Autres sites ↗</button>':'<button onclick="rdAddLib()">+ Bibliothèque</button>'}</div>
+   <label>Connexion à MangaDex</label><div class="help" style="margin:0">${esc(mdRouteTxt())}</div><button style="margin-top:6px" onclick="openProxy()">Relais MangaDex…</button>
+   <div class="help">Raccourcis : ← → pages · N / P chapitre suivant / précédent · F plein écran · C chapitres · Échap fermer</div>`;
+  mn.hidden=false}
+function rdKey(e){const k=e.key;
+  if(k==='Escape'){if(!$('rdMenu').hidden)$('rdMenu').hidden=true;else rdClose();return}
+  if(!R)return;
+  if(k==='n'||k==='N')rdStep(1);else if(k==='p'||k==='P')rdStep(-1);else if(k==='f'||k==='F')rdFull();else if(k==='c'||k==='C')rdSeries();
+  else if(R.mode==='page'&&R.at&&R.idx>=0){
+    if(!$('rdImg')){if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();rdRender(1)}return}
+    if(k==='ArrowRight'){e.preventDefault();rdTap(1)}else if(k==='ArrowLeft'){e.preventDefault();rdTap(-1)}
+    else if(k===' '||k==='PageDown'||k==='ArrowDown'){e.preventDefault();rdPage(R.page+1)}else if(k==='PageUp'||k==='ArrowUp'){e.preventDefault();rdPage(R.page-1)}}
+  else if(R.idx>=0&&(k==='ArrowRight'||k==='ArrowLeft')&&R.mode==='scroll'){const b=$('rdBody');e.preventDefault();b.scrollBy({top:(k==='ArrowRight'?1:-1)*b.clientHeight*.85,behavior:'smooth'})}}
+
+/* --- recherche libre --- */
+let ft;function findDeb(){clearTimeout(ft);ft=setTimeout(doFind,400)}
+function rdFindOpen(q){$('fq').value=q||'';$('fRes').innerHTML='';$('fErr').textContent='';if(!dFind.open)dFind.showModal();if(q)doFind();setTimeout(()=>$('fq').focus(),80)}
+async function doFind(){const q=$('fq').value.trim();$('fErr').textContent='';if(q.length<2){$('fRes').innerHTML='';return}
+  $('fRes').innerHTML='<div class="help">Recherche…</div>';
+  try{const pr={title:q,limit:20,'includes[]':['cover_art'],'contentRating[]':RATING,'order[relevance]':'desc'};
+    if($('fAv').checked){pr.hasAvailableChapters='true';pr['availableTranslatedLanguage[]']=rdLangs()}
+    const r=await mdApi('/manga',pr);
+    if($('fq').value.trim()!==q)return;window._fres=r.data;
+    $('fRes').innerHTML=r.data.map((x,i)=>{const o=mdToManga(x),a=x.attributes,f=libFor(x);
+      return `<div class="res" id="fr${i}" onclick="findPick(${i})"><img src="${o.cover||''}" alt=""><div><b>${esc(o.title)}</b><br><small style="color:var(--mut)">${CN[o.country]}${a.year?' · '+a.year:''}${MDST[a.status]?' · '+MDST[a.status]:''}${f?' · <b style="color:var(--acc)">dans ta bibliothèque</b>':''}<span class="av"> · …</span></small></div></div>`}).join('')||($('fAv').checked?'<div class="help">Aucune œuvre lisible ici sous ce titre. Décoche la case pour voir aussi celles sans chapitres (sous licence).</div>':'<div class="help">Aucun résultat sur MangaDex.</div>');
+    findAvail(r.data,q)}
+  catch(e){$('fRes').innerHTML='';$('fErr').innerHTML=e.net?'MangaDex injoignable depuis ce navigateur. <button onclick="openProxy()">Configurer le relais</button>':'Erreur : '+esc(e.message)}}
+/* l'index de recherche MangaDex garde des œuvres dont les chapitres ont été retirés : on compte les vrais chapitres */
+async function findAvail(l,q){for(let i=0;i<Math.min(l.length,12);i++){if($('fq').value.trim()!==q||!dFind.open)return;
+  let n=null;try{const g=await mdApi('/manga/'+l[i].id+'/aggregate',{'translatedLanguage[]':rdLangs()});n=g.volumes&&typeof g.volumes==='object'?Object.values(g.volumes).reduce((a,v)=>a+Object.keys(v.chapters||{}).length,0):0}catch{}
+  const el=$('fr'+i);if(!el||n==null)continue;const sp=el.querySelector('.av');
+  if(n){sp.innerHTML=' · <b style="color:#4caf50">'+fmt(n)+' ch. lisibles</b>'}else{sp.textContent=' · rien à lire ici';el.style.opacity=.45}}
+  for(let i=12;i<l.length;i++){const el=$('fr'+i);if(el)el.querySelector('.av').textContent=''}}
+function findPick(i){const x=window._fres[i];dFind.close();const f=libFor(x);openReader(f?{libId:f.id,md:x.id}:{md:x.id})}
+
+/* --- relais --- */
+function mdRouteTxt(){return mdRoute?'Connecté via '+mdRoute.k+'.':cfg.proxy?'Relais perso enregistré : '+cfg.proxy.replace(/^https:\/\//,''):'Pas de relais perso : relais publics, sans garantie.'}
+function openProxy(){$('pxUrl').value=cfg.proxy||'';$('pxOut').textContent=mdRouteTxt();$('pxOut').style.color='';dProxy.showModal()}
+async function testProxy(){const o=$('pxOut');o.style.color='';o.textContent='Test…';mdRoute=null;
+  try{await mdApi('/manga',{limit:1});o.style.color='#4caf50';o.textContent='✓ MangaDex répond, via '+mdRoute.k+'.'+(mdRoute.own&&cfg.proxy&&mdRoute.k!=='ton relais'?' (Ton relais n’a pas répondu : vérifie l’adresse.)':'')}
+  catch(e){o.style.color='#ff7b7b';o.textContent='✗ '+(cfg.proxy?'Ton relais ne répond pas : vérifie l’adresse, et que le code a bien été déployé.':'Aucun relais public ne répond : crée ton relais.')}}
+function saveProxy(){const v=$('pxUrl').value.trim().replace(/\/+$/,'');
+  if(v&&!/^https:\/\/[^/\s]+$/.test(v)){$('pxOut').style.color='#ff7b7b';$('pxOut').textContent='L’adresse doit ressembler à https://mangadex-relais.ton-nom.workers.dev';return}
+  cfg.proxy=v;save();testProxy()}
+function copyWorker(b){fetch('proxy-worker.js',{cache:'no-store'}).then(r=>r.text()).then(t=>navigator.clipboard.writeText(t)).then(()=>b.textContent='Code copié ✓',()=>{openTab('proxy-worker.js');b.textContent='Copie le code dans l’onglet ouvert'})}
 
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 _ls=lastSeen();if(cfg.view==='list'){$('bGrid').classList.remove('on');$('bList').classList.add('on')}
