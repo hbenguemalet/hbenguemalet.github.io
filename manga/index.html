@@ -33,6 +33,31 @@ dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);bord
 dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}dialog input,dialog select,dialog textarea{width:100%}
 .help{font-size:12px;color:var(--mut);margin-top:8px}.err{color:#ff7b7b;margin-top:8px}.empty{text-align:center;color:var(--mut);padding:50px 0}
 .res{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--line);cursor:pointer}.res img{width:40px;height:58px;object-fit:cover;border-radius:4px;background:#2a2c36}
+header{position:sticky;top:0;z-index:20;background:rgba(20,21,26,.92);backdrop-filter:blur(8px)}
+.m{transition:transform .12s ease,border-color .12s ease}
+.m:hover{transform:translateY(-2px);border-color:#3c4152}
+.pg{height:4px;background:#2a2c36;border-radius:3px;overflow:hidden;margin:6px 0 0}
+.pg i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.shelf{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x mandatory}
+.shelf .s{flex:0 0 118px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.shelf .s img{width:100%;aspect-ratio:2/3;object-fit:cover;background:#2a2c36;display:block;cursor:pointer}
+.shelf .s .t{font-size:12px;font-weight:600;padding:6px 8px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.shelf .s small{display:block;color:var(--mut);font-size:11px;padding:2px 8px}
+.shelf .s button{width:calc(100% - 12px);margin:6px;padding:5px;font-size:12px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 8px}
+.sec h2{font-size:14px;margin:0;color:var(--mut);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.li{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.li img{width:34px;height:50px;object-fit:cover;border-radius:4px;background:#2a2c36;flex:0 0 auto;cursor:pointer}
+.li .n{flex:1;min-width:0}.li .n b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .n small{color:var(--mut);font-size:12px}
+.li .c{font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px;white-space:nowrap}
+.li button{padding:6px 10px;font-size:13px}
+.toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.count{color:var(--mut);font-size:13px}
+kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;font:12px/1.4 ui-monospace,monospace}
+.more{display:block;width:100%;margin:14px 0 0}
+@media(max-width:560px){.tabs{width:100%}.tabs button{flex:1}}
 .tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;width:fit-content;margin:0 0 16px}
 .tabs button{background:none;border:0;padding:7px 16px;border-radius:7px;color:var(--mut)}
 .tabs button.on{background:var(--acc);color:#fff;font-weight:600}
@@ -65,17 +90,23 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;c
   <div class="stat"><b id="sM">0</b><span>mangas</span></div>
   <div class="stat"><b id="sC">0</b><span>chapitres lus</span></div>
  </div>
+ <div id="shelfBox" style="display:none"><div class="sec"><h2>Reprendre la lecture</h2></div><div class="shelf" id="shelf"></div></div>
  <div class="row" id="countries"></div>
  <div class="row">
   <input id="q" placeholder="Rechercher…" oninput="render()" style="flex:1;min-width:120px">
   <select id="status" onchange="render()"><option value="">Tous statuts</option>
    <option value="reading">En cours</option><option value="completed">Terminé</option><option value="on_hold">En pause</option>
    <option value="plan_to_read">À lire</option><option value="dropped">Abandonné</option><option value="re_reading">Relecture</option></select>
-  <select id="sort" onchange="render()"><option value="chapters">Tri : chapitres</option><option value="title">Tri : titre</option></select>
+  <select id="sort" onchange="render()"><option value="chapters">Tri : chapitres lus</option><option value="recent">Tri : lu récemment</option><option value="progress">Tri : avancement</option><option value="title">Tri : titre</option></select>
  </div>
  <div class="row" id="sites"></div>
  <div class="row genres" id="genres"></div>
+ <div class="toolbar" style="margin:4px 0 2px"><span class="count" id="count"></span><span style="flex:1"></span>
+  <button id="bGrid" class="chip on" onclick="setView('grid')">▦ Grille</button><button id="bList" class="chip" onclick="setView('list')">☰ Liste</button>
+  <button class="chip" onclick="pick()" title="Une œuvre au hasard (touche R)">🎲 Au hasard</button></div>
  <div class="grid" id="grid"></div>
+ <button class="more" id="more" onclick="more()" style="display:none"></button>
+ <div class="help" style="text-align:center;margin-top:18px">Raccourcis clavier : <kbd>/</kbd> rechercher · <kbd>A</kbd> ajouter · <kbd>V</kbd> grille/liste · <kbd>R</kbd> au hasard · <kbd>G</kbd> bibliothèque · <kbd>T</kbd> stats</div>
  </section>
  <section id="vStats" style="display:none">
   <div class="cards">
@@ -486,7 +517,7 @@ function restore(){try{const d=JSON.parse($('backup').value.trim());if(!d.lib)th
 function chips(el,vals,set,label){el.innerHTML=vals.map(v=>`<span class="chip ${set.has(v)?'on':''}" data-v="${esc(v)}">${label?label(v):esc(v)}</span>`).join('');
   el.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const v=c.dataset.v;set.has(v)?set.delete(v):set.add(v);render()})}
 function render(){
-  const all=Object.values(lib);
+  _ls=lastSeen();const all=Object.values(lib);
   chips($('countries'),[...new Set(all.map(m=>m.country))],fCountry,v=>CN[v]);
   chips($('sites'),[...new Set(all.map(m=>m.site).filter(Boolean))].sort(),fSite,v=>'🔗 '+esc(v));
   chips($('genres'),[...new Set(all.flatMap(m=>m.genres))].sort(),fGenre);
@@ -494,13 +525,57 @@ function render(){
   const l=all.filter(m=>(!fCountry.size||fCountry.has(m.country))&&(!fSite.size||fSite.has(m.site))&&[...fGenre].every(g=>m.genres.includes(g))
     &&(!st||m.status===st)&&(!q||m.title.toLowerCase().includes(q)));
   const s=$('sort').value;
-  l.sort((a,b)=>s==='title'?a.title.localeCompare(b.title):b.read-a.read);
+  l.sort((a,b)=>s==='title'?a.title.localeCompare(b.title):s==='recent'?(_ls[b.id]||'').localeCompare(_ls[a.id]||'')||b.read-a.read:
+    s==='progress'?pct(b)-pct(a):b.read-a.read);
   $('sM').textContent=fmt(l.length);$('sC').textContent=fmt(l.reduce((a,m)=>a+m.read,0));
-  $('grid').innerHTML=l.length?l.map(m=>`<div class="m"><img loading="lazy" src="${m.cover||''}" alt="" onclick="openEdit('${m.id}')">
-   <div class="b" onclick="openEdit('${m.id}')"><div class="t">${esc(m.title)}</div><small>${CN[m.country].split(' ')[0]} ${ST[m.status]||''}${m.site?' · '+esc(m.site):''}<br>${fmt(m.read)}${m.total?'/'+m.total:''} ch.</small></div>
-   <div class="acts"><button onclick="quick('${m.id}')">+1 ch.</button><button class="primary" onclick="goRead('${m.id}')">📖 Lire</button></div></div>`).join('')
-   :'<div class="empty" style="grid-column:1/-1">'+(all.length?'Aucun manga avec ces filtres.':'Bibliothèque vide.<br><br><button class="primary" onclick="loadSeed()">Charger mes mangas ('+SEED.length+')</button><br><br>Ou touche « + Ajouter » / « Importer ».')+'</div>';
+  _view=l;shown=PAGE;paint();renderShelf();
 }
+/* ===== Bibliothèque : reprise, vues, pagination, raccourcis ===== */
+const PAGE=60;let shown=PAGE,_view=[],_ls={};
+function lastSeen(){const m={};for(const d in hist)for(const id in hist[d])if(!m[id]||m[id]<d)m[id]=d;return m}
+const pct=m=>m.total?Math.min(100,Math.round(100*m.read/m.total)):0;
+function cardHTML(m){return `<div class="m"><img loading="lazy" src="${m.cover||''}" alt="" onclick="openEdit('${m.id}')">
+ <div class="b" onclick="openEdit('${m.id}')"><div class="t">${esc(m.title)}</div>
+  <small>${CN[m.country].split(' ')[0]} ${ST[m.status]||''}${m.site?' · '+esc(m.site):''}<br>${fmt(m.read)}${m.total?'/'+m.total:''} ch.</small>
+  ${m.total?`<div class="pg" title="${pct(m)} %"><i style="width:${pct(m)}%"></i></div>`:''}</div>
+ <div class="acts"><button onclick="quick('${m.id}')">+1 ch.</button><button class="primary" onclick="goRead('${m.id}')">📖 Lire</button></div></div>`}
+function rowHTML(m){return `<div class="li"><img loading="lazy" src="${m.cover||''}" alt="" onclick="openEdit('${m.id}')">
+ <div class="n" onclick="openEdit('${m.id}')"><b>${esc(m.title)}</b><small>${CN[m.country]} · ${ST[m.status]||''}${m.site?' · '+esc(m.site):''}</small>
+  ${m.total?`<div class="pg"><i style="width:${pct(m)}%"></i></div>`:''}</div>
+ <span class="c">${fmt(m.read)}${m.total?'/'+m.total:''} ch.</span>
+ <button onclick="quick('${m.id}')">+1</button><button class="primary" onclick="goRead('${m.id}')">📖</button></div>`}
+function renderShelf(){
+  const ls=_ls;
+  const l=Object.values(lib).filter(m=>m.status==='reading'||m.status==='re_reading')
+    .sort((a,b)=>(ls[b.id]||'').localeCompare(ls[a.id]||'')||b.read-a.read).slice(0,20);
+  $('shelfBox').style.display=l.length?'':'none';
+  $('shelf').innerHTML=l.map(m=>`<div class="s"><img loading="lazy" src="${m.cover||''}" alt="" onclick="openEdit('${m.id}')">
+   <div class="t" onclick="goRead('${m.id}')">${esc(m.title)}</div><small>ch. ${fmt(m.read)}${ls[m.id]?' · '+dRel(ls[m.id]):''}</small>
+   <button class="primary" onclick="quick('${m.id}')">+1 ch.</button></div>`).join('')}
+function dRel(d){const j=Math.round((Date.parse(today())-Date.parse(d))/864e5);
+  return j<=0?"aujourd'hui":j===1?'hier':j<7?'il y a '+j+' j':j<30?'il y a '+Math.round(j/7)+' sem.':'il y a '+Math.round(j/30)+' mois'}
+function setView(v){cfg.view=v;save();$('bGrid').classList.toggle('on',v!=='list');$('bList').classList.toggle('on',v==='list');render()}
+function more(){shown+=PAGE;paint()}
+function paint(){
+  const l=_view,part=l.slice(0,shown),list=cfg.view==='list';
+  const box=$('grid');box.className=list?'list':'grid';
+  box.innerHTML=part.length?part.map(list?rowHTML:cardHTML).join(''):
+   '<div class="empty" style="grid-column:1/-1">'+(Object.keys(lib).length?'Aucune œuvre avec ces filtres.':'Bibliothèque vide.<br><br><button class="primary" onclick="loadSeed()">Charger mes mangas ('+SEED.length+')</button><br><br>Ou touche « + Ajouter » / « Importer ».')+'</div>';
+  $('more').style.display=l.length>shown?'':'none';
+  $('more').textContent='Afficher '+Math.min(PAGE,l.length-shown)+' de plus ('+fmt(l.length-shown)+' restantes)';
+  $('count').textContent=l.length?fmt(l.length)+(l.length>1?' œuvres':' œuvre')+(l.length>part.length?' · '+part.length+' affichées':''):'';
+}
+function pick(){if(!_view.length)return;openEdit(_view[Math.floor(Math.random()*_view.length)].id)}
+document.addEventListener('keydown',e=>{
+  const t=e.target.tagName;if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'){if(e.key==='Escape'&&e.target.id==='q'){e.target.value='';render();e.target.blur()}return}
+  if(document.querySelector('dialog[open]'))return;
+  if(e.key==='/'||e.key==='s'){e.preventDefault();$('q').focus()}
+  else if(e.key==='g')tab('lib');else if(e.key==='t')tab('stats');
+  else if(e.key==='a'){pending=null;openAdd()}else if(e.key==='r')pick();
+  else if(e.key==='v')setView(cfg.view==='list'?'grid':'list');
+});
+
 /* ===== Historique de lecture + statistiques ===== */
 let hist={};try{hist=JSON.parse(localStorage.getItem('mhist2')||'{}')}catch{}
 const today=()=>new Date().toISOString().slice(0,10);
@@ -596,6 +671,7 @@ function tab(n){const lib_=n==='lib';$('vLib').style.display=lib_?'':'none';$('v
  $('tLib').classList.toggle('on',lib_);$('tStats').classList.toggle('on',!lib_);
  history.replaceState(null,'','#'+n);if(!lib_)renderStats()}
 
+_ls=lastSeen();if(cfg.view==='list'){$('bGrid').classList.remove('on');$('bList').classList.add('on')}
 if(location.hash==='#stats')tab('stats');
 render();
 </script></body></html>
