@@ -27,15 +27,15 @@ lecture de mise en page), ce qui garde le défilement à 60 images/s.
 Ce dépôt est le portfolio et sert aussi d'hébergeur à des mini-applications perso.
 - **Portfolio data (`index.html`)** : montrer des projets réels (collection d'albums, bootcamp) plutôt qu'un CV statique ; la collection lit directement les CSV d'`Excel_Melorata`.
 - **Avancée du bootcamp (`bootcamp.json`, Notion → Actions toutes les 3 h)** : preuve de progression toujours à jour ; lue aussi par `site-alternance` et `candidatures`.
-- **`bench-pc/` (appli installable)** : préparer l'achat d'un PC 4K (paliers RTX 5070 Ti/5080/5090, RX 9070…), avec bench, goulot d'étranglement, « Ma config » et prix.
-- **Relevé de prix toutes les heures + alertes (baisse de 3 %, retour en stock)** : acheter au bon moment ; offres allemandes ajoutées car souvent moins chères.
+- **Bench PC** : déplacé dans son propre dépôt `bench-pc` (même adresse : `hbenguemalet.github.io/bench-pc/`), avec son relevé de prix horaire et ses alertes.
 - **`manga/` (bibliothèque)** : suivre ses lectures et recevoir une notification (ntfy) à chaque nouveau chapitre (MangaDex + MangaUpdates).
 - **Fond canvas optimisé** : effet « data » sans sacrifier la fluidité (60 images/s).
 
 ## Carte des dépôts
 | Dépôt | Rôle | Pourquoi |
 |---|---|---|
-| `hbenguemalet.github.io` | Portfolio + mini-apps (`bench-pc`, `manga`) | Vitrine data et outils perso |
+| `hbenguemalet.github.io` | Portfolio + mini-app `manga` | Vitrine data et outils perso |
+| `bench-pc` | Appli Bench PC + relevé de prix horaire | Préparer l'achat d'un PC 4K au bon moment |
 | `Excel_Melorata` | Notation d'albums (Excel + bot Python + Power BI) | Projet data phare, source de la collection du portfolio |
 | `site-alternance` | Bot + site de suivi des alternances data | Recherche d'alternance 2027 |
 | `site_stage` | Bot + site de suivi des stages (design, culture) + masters | Recherche de stage |
