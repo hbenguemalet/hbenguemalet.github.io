@@ -631,6 +631,8 @@ async function renderNews(){
   badge();
   $('newsAt').textContent=newsAt?'Dernière vérification du bot : '+new Date(newsAt).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
   const retard=news.filter(x=>x.gap>0),ajour=news.filter(x=>x.m&&x.gap<=0),inconnus=news.filter(x=>!x.m);
+  const vus=new Set(news.flatMap(x=>[nz(x.key),nz(x.name)]));
+  const absents=Object.values(lib).filter(m=>(m.status==='reading'||m.status==='re_reading')&&!vus.has(nz(m.title))).map(m=>m.title).sort();
   const ligne=x=>`<div class="li"><img loading="lazy" src="${x.m&&x.m.cover||''}" alt="" onerror="this.style.visibility='hidden'"${x.m?` onclick="openEdit('${x.m.id}')"`:''}>
    <div class="n"><b>${esc(x.name)}</b><small>${x.gap>0?'chapitre '+fmt(x.last)+' sorti · tu es au '+fmt(x.m.read):x.m?'à jour — chapitre '+fmt(x.last):'pas dans ta bibliothèque · chapitre '+fmt(x.last)}</small></div>
    ${x.gap>0?`<span class="c" style="color:var(--acc);font-weight:600">+${fmt(x.gap)}</span>`:''}
@@ -639,8 +641,15 @@ async function renderNews(){
   box.innerHTML=(retard.length?`<div class="sec"><h2>Nouveaux chapitres (${retard.length})</h2></div><div class="list">${retard.map(ligne).join('')}</div>`:
      '<div class="help">Rien de neuf : tu es à jour sur tout ce que le bot surveille. 🎉</div>')
    +(ajour.length?`<div class="sec" style="margin-top:18px"><h2>À jour (${ajour.length})</h2></div><div class="list">${ajour.map(ligne).join('')}</div>`:'')
-   +(inconnus.length?`<div class="sec" style="margin-top:18px"><h2>Suivis mais absents de la bibliothèque (${inconnus.length})</h2></div><div class="list">${inconnus.map(ligne).join('')}</div>`:'');
+   +(inconnus.length?`<div class="sec" style="margin-top:18px"><h2>Suivis mais absents de la bibliothèque (${inconnus.length})</h2></div><div class="list">${inconnus.map(ligne).join('')}</div>`:'')
+   +(absents.length?`<div class="sec" style="margin-top:18px"><h2>En cours, pas encore surveillés (${absents.length})</h2></div>
+     <div class="list">${absents.map(t=>`<div class="li"><div class="n"><b>${esc(t)}</b></div></div>`).join('')}</div>
+     <div class="row" style="margin-top:8px"><button onclick="copyAbs(this)">Copier la liste</button></div>
+     <div class="help">Le bot surveille une liste fixe. Envoie-moi cette liste et je l'ajoute à sa surveillance.</div>`:'');
 }
+function copyAbs(b){const vus=new Set(news.flatMap(x=>[nz(x.key),nz(x.name)]));
+  const t=Object.values(lib).filter(m=>(m.status==='reading'||m.status==='re_reading')&&!vus.has(nz(m.title))).map(m=>m.title).sort().join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>b.textContent='Copié ✓',()=>{prompt('Copie cette liste :',t)})}
 function catchOne(id,last){const m=lib[id],n=Math.round(last)-m.read;if(n>0)logCh(id,n);
   m.read=Math.round(last);m.fixed=true;if(m.status==='plan_to_read')m.status='reading';save();render();renderNews()}
 

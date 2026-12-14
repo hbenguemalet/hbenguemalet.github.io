@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(ROOT, "manga", "index.html")
 STATE = os.path.join(ROOT, "manga", "suivi.json")
 ALIAS = os.path.join(ROOT, "manga", "suivi-ids.json")
+LISTE = os.path.join(ROOT, "manga", "suivi-liste.json")  # liste à surveiller, prioritaire sur SEED
 MD = os.environ.get("MD_API", "https://api.mangadex.org")
 MU = os.environ.get("MU_API", "https://api.mangaupdates.com/v1")
 NTFY = os.environ.get("NTFY_URL", "https://ntfy.sh")
@@ -140,6 +141,16 @@ def fmt(x):
 
 
 def watched():
+    """Titres à surveiller : manga/suivi-liste.json s'il existe, sinon les « reading » du SEED."""
+    if os.path.exists(LISTE):
+        try:
+            with open(LISTE, encoding="utf-8") as f:
+                l = json.load(f)
+            titles = [t.strip() for t in (l.get("titres", l) if isinstance(l, dict) else l) if isinstance(t, str) and t.strip()]
+            if titles:
+                return titles
+        except (ValueError, OSError) as e:
+            print(f"suivi-liste.json illisible ({e}), retour au SEED", file=sys.stderr)
     html = open(PAGE, encoding="utf-8").read()
     seed = json.loads(re.search(r"^const SEED=(\[.*\]);\s*$", html, re.M).group(1))
     return [x[1] for x in seed if x[0] == "reading"]
