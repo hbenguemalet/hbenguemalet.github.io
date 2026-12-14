@@ -155,7 +155,9 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
 <dialog id="dRead"><h3 style="margin-top:0" id="rTitle"></h3>
  <div class="row" style="margin:0"><button class="primary" style="flex:1" onclick="nextCh()" id="rNext"></button></div>
  <div class="help" id="rOut"></div>
- <label>Lire en anglais</label><div id="rLinks"></div>
+ <label>Éditions officielles en anglais</label><div id="rOff"></div>
+ <div class="help">Souvent gratuites et légales. Je n'ai pas pu tester ces adresses depuis mon côté : dis-moi si l'une tombe à côté.</div>
+ <label>Autres sites</label><div id="rLinks"></div>
  <div class="help">L'étoile garde le site comme lien par défaut de cette œuvre : le bouton « 📖 Lire » ira directement dessus.</div>
  <label>Ou colle ton propre lien pour cette œuvre</label>
  <input id="rUrl" placeholder="https://…">
@@ -188,6 +190,8 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
  <label>Sauvegarde (à coller pour restaurer)</label>
  <textarea id="backup" style="height:80px" placeholder="Colle ici une sauvegarde…"></textarea>
  <div class="row" style="margin-top:8px"><button onclick="restore()">Restaurer</button><button onclick="copyBackup(this)">Copier ma sauvegarde</button></div>
+ <div class="row" style="margin-top:8px"><button class="primary" onclick="exportFile()">⬇ Exporter un fichier</button><button onclick="$('impFile').click()">⬆ Importer un fichier</button>
+  <input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importFile(this)"></div>
  <div class="help">Tes données sont gardées dans ce navigateur uniquement. Copie une sauvegarde de temps en temps (ou pour passer d'un appareil à l'autre).</div>
  <div class="err" id="eImp"></div><div style="text-align:right;margin-top:10px"><button onclick="dImp.close()">Fermer</button></div></dialog>
 
@@ -472,6 +476,13 @@ const READERS=[
  {n:'WeebCentral',u:t=>'https://weebcentral.com/search?text='+encodeURIComponent(t),jp:1},
  {n:'Asura Scans',u:t=>'https://asuracomic.net/series?name='+encodeURIComponent(t),kr:1},
  {n:'MangaUpdates (où le lire)',u:t=>'https://www.mangaupdates.com/search?search='+encodeURIComponent(t),all:1}];
+const ENC=encodeURIComponent;
+const OFFICIELS=[
+ {n:'VIZ — officiel',u:t=>'https://www.viz.com/search?search='+ENC(t),jp:1},
+ {n:'MANGA Plus — officiel, gratuit',u:t=>'https://mangaplus.shueisha.co.jp/search_result?keyword='+ENC(t),jp:1},
+ {n:'WEBTOON — officiel',u:t=>'https://www.webtoons.com/en/search?keyword='+ENC(t),kr:1},
+ {n:'Tapas — officiel',u:t=>'https://tapas.io/search?q='+ENC(t),kr:1},
+ {n:'Chercher une édition officielle',u:t=>'https://www.google.com/search?q='+ENC('"'+t+'" official english read'),all:1}];
 let readId=null;
 const openTab=u=>window.open(u,'_blank','noopener');
 function goRead(id){const m=lib[id];if(m.url)openTab(m.url);else openRead(id)}
@@ -479,10 +490,12 @@ function openRead(id){readId=id;const m=lib[id];
  $('rTitle').textContent=m.title;$('rOut').textContent='';$('rUrl').value=m.url||'';
  $('rNext').textContent='Chapitre '+(m.read+1)+' sur MangaDex';
  const kr=m.country==='KR'||m.country==='CN';
- const l=READERS.filter(r=>r.all||(kr?r.kr:r.jp));
- if(kr)l.sort((a,b)=>(b.kr?1:0)-(a.kr?1:0));
- $('rLinks').innerHTML=l.map(r=>{const u=r.u(m.title);
-  return `<div class="rl"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.n)}</a><button title="Garder par défaut" onclick="pickUrl('${esc(u).replace(/'/g,"&#39;")}')">${m.url===u?'★':'☆'}</button></div>`}).join('');
+ const sel=g=>g.filter(r=>r.all||(kr?r.kr:r.jp));
+ const row=r=>{const u=r.u(m.title);
+  return `<div class="rl"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.n)}</a><button title="Garder par défaut" onclick="pickUrl('${esc(u).replace(/'/g,"&#39;")}')">${m.url===u?'★':'☆'}</button></div>`};
+ $("rOff").innerHTML=sel(OFFICIELS).map(row).join('');
+ const l=sel(READERS);if(kr)l.sort((a,b)=>(b.kr?1:0)-(a.kr?1:0));
+ $('rLinks').innerHTML=l.map(row).join('');
  dRead.showModal()}
 function pickUrl(u){lib[readId].url=u;save();openRead(readId)}
 function saveUrl(){const u=$('rUrl').value.trim();if(!/^https?:\/\//.test(u)){$('rOut').textContent='Lien invalide (il doit commencer par http).';return}
@@ -510,6 +523,19 @@ async function nextCh(){
 function quick(id){lib[id].read++;lib[id].edited=true;logCh(id,1);if(lib[id].status==='plan_to_read')lib[id].status='reading';save();render()}
 
 /* ---------- sauvegarde ---------- */
+function exportFile(){
+  const d={v:2,lib,cfg,hist,dead,seedDone:JSON.parse(localStorage.getItem('seedDone')||'[]'),at:new Date().toISOString()};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
+  a.download='mangatheque-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function importFile(inp){const f=inp.files&&inp.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.lib)throw 0;
+    const n0=Object.keys(lib).length,now=Date.now();
+    for(const id in d.lib){if(!d.lib[id].u)d.lib[id].u=now;delete dead[id]}
+    mergeIn({lib:d.lib,seedDone:d.seedDone,hist:d.hist});
+    cfg=Object.assign(cfg,d.cfg||{});save();render();
+    $('eImp').style.color='';$('eImp').textContent='Fichier fusionné ✓ — '+(Object.keys(lib).length-n0)+' œuvres ajoutées, '+Object.keys(lib).length+' en tout.'}
+   catch{$('eImp').style.color='#ff7b7b';$('eImp').textContent='Fichier illisible.'}};
+  rd.readAsText(f);inp.value=''}
 function copyBackup(b){const t=JSON.stringify({lib,cfg});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>b.textContent='Copié ✓',()=>{$('backup').value=t;b.textContent='Copie la zone ci-dessus'})}
 function restore(){try{const d=JSON.parse($('backup').value.trim());if(!d.lib)throw 0;lib=d.lib;cfg=Object.assign(cfg,d.cfg||{});save();render();$('eImp').style.color='';$('eImp').textContent='Restauré ✓'}catch{$('eImp').style.color='';$('eImp').textContent='Sauvegarde invalide'}}
 
@@ -671,6 +697,7 @@ function tab(n){const lib_=n==='lib';$('vLib').style.display=lib_?'':'none';$('v
  $('tLib').classList.toggle('on',lib_);$('tStats').classList.toggle('on',!lib_);
  history.replaceState(null,'','#'+n);if(!lib_)renderStats()}
 
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 _ls=lastSeen();if(cfg.view==='list'){$('bGrid').classList.remove('on');$('bList').classList.add('on')}
 if(location.hash==='#stats')tab('stats');
 render();
