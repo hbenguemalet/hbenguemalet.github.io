@@ -207,8 +207,14 @@ code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
  <div style="text-align:right;margin-top:12px"><button onclick="dRead.close()">Fermer</button></div></dialog>
 <dialog id="dImp"><h3 style="margin-top:0">Importer / Sauvegarde</h3>
  <label>Importer depuis AniList (pseudo de ton profil public)</label>
- <div class="row" style="margin:0"><input id="aniUser" placeholder="pseudo AniList" style="flex:1"><button class="primary" onclick="importAni()">Importer</button></div>
- <div class="help">Ajoute tous tes mangas AniList avec le nombre de chapitres lus. Si tu suis déjà tes lectures sur AniList (ou MAL/MangaDex synchronisé via un outil), c'est le plus rapide.</div>
+ <div class="row" style="margin:0"><input id="aniUser" placeholder="pseudo AniList" style="flex:1"><button class="primary" onclick="importAni()">Importer et suivre</button></div>
+ <div class="help">Une fois ton pseudo enregistré, la page relit ton AniList à chaque ouverture et toutes les 5 minutes : chapitres lus mis à jour (jamais à la baisse), nouvelles œuvres ajoutées. <span id="aniState"></span></div>
+ <details style="margin-top:6px"><summary class="help" style="cursor:pointer;color:var(--txt)">Suivi automatique quand tu lis sur un autre site (WEBTOON, MANGA Plus…)</summary>
+ <ol class="help" style="padding-left:18px;line-height:1.55">
+  <li>Installe l'extension gratuite <a href="https://malsync.moe/" target="_blank" rel="noopener" style="color:#ff9d3c">MAL-Sync</a> (Chrome, Firefox, Edge, et Firefox sur Android).</li>
+  <li>Dans ses réglages, choisis <b>AniList</b> comme service et connecte ton compte.</li>
+  <li>Lis normalement : à la fin de chaque chapitre, MAL-Sync met AniList à jour, et cette page récupère le changement toute seule.</li></ol>
+  <div class="help">Ton profil AniList doit être public. Les chapitres lus dans le lecteur intégré sont notés directement ici.</div></details>
  <button class="primary" style="width:100%;margin-top:6px" onclick="loadSeed()">Charger mes mangas déjà préparés</button>
  <label>Liste de titres (un par ligne)</label>
  <textarea id="bulk" style="height:110px" placeholder="Solo Leveling ; 200 ; Webtoon&#10;Tower of God ; 590&#10;One Piece ; 1100 ; MangaDex&#10;Omniscient Reader"></textarea>
@@ -294,7 +300,7 @@ const save=()=>{const now=Date.now();
 const GF='mangatheque.json',tok=()=>localStorage.getItem('ghToken')||'';
 let syncBusy=false,syncT=null,lastSync=0;
 const sortO=o=>{const r={};Object.keys(o||{}).sort().forEach(k=>r[k]=o[k]);return r};
-const normSync=d=>JSON.stringify({v:1,lib:sortO(d.lib),dead:sortO(d.dead),seedDone:[...new Set(d.seedDone||[])].sort(),hist:sortO(d.hist),proxy:d.proxy||''});
+const normSync=d=>JSON.stringify({v:1,lib:sortO(d.lib),dead:sortO(d.dead),seedDone:[...new Set(d.seedDone||[])].sort(),hist:sortO(d.hist),proxy:d.proxy||'',aniUser:d.aniUser||''});
 function setCloud(t,c){const e=document.getElementById('cloud');if(e){e.textContent=t;e.style.color=c||''}const o=document.getElementById('syncOut');if(o){o.textContent=t;o.style.color=c||''}}
 async function ghApi(path,opt){const r=await fetch(path.startsWith('http')?path:'https://api.github.com'+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok(),Accept:'application/vnd.github+json','Content-Type':'application/json'}}));if(r.status===401)throw new Error('Jeton refusé (401)');if(!r.ok)throw new Error('GitHub '+r.status);return r.json()}
 function mergeIn(r){
@@ -308,8 +314,9 @@ function mergeIn(r){
  for(const d in (r.hist||{})){hist[d]=hist[d]||{};for(const id in r.hist[d])hist[d][id]=Math.max(hist[d][id]||0,r.hist[d][id])}
  saveHist();
  if(r.proxy&&!cfg.proxy){cfg.proxy=r.proxy;localStorage.setItem('mcfg2',JSON.stringify(cfg))}
+ if(r.aniUser&&!cfg.aniUser){cfg.aniUser=r.aniUser;localStorage.setItem('mcfg2',JSON.stringify(cfg));setTimeout(()=>autoAni(true),500)}
  sig.clear();for(const id in lib)sig.set(id,isg(lib[id]));render();if($('vStats')&&$('vStats').style.display!=='none')renderStats()}
-const mine=()=>({lib,dead,seedDone:JSON.parse(localStorage.getItem('seedDone')||'[]'),hist,proxy:cfg.proxy||''});
+const mine=()=>({lib,dead,seedDone:JSON.parse(localStorage.getItem('seedDone')||'[]'),hist,proxy:cfg.proxy||'',aniUser:cfg.aniUser||''});
 async function syncNow(){
  if(!tok()||syncBusy)return;syncBusy=true;setCloud('☁ synchro…');
  try{
@@ -357,13 +364,31 @@ async function doSearch(){
   }catch(e){$('eAdd').textContent='Erreur : '+e.message}
 }
 function addFrom(i){const m=window._res[i];if(!lib[m.id])lib[m.id]=m;save();finishPending(m.id);dAdd.close();render();openEdit(m.id)}
+/* fusion AniList → bibliothèque : on ne baisse jamais le nombre de chapitres lus */
+function aniMerge(d,full){let n=0,add=0,up=0;
+  for(const l of d.MediaListCollection.lists)for(const e of l.entries){n++;
+    const m=toManga(e.media),old=lib[m.id],st=STMAP[e.status]||'reading',p=e.progress||0;
+    if(!old){m.read=p;m.status=st;m.site='AniList';lib[m.id]=m;add++;continue}
+    let ch=false;if(p>old.read){logCh(m.id,p-old.read);old.read=p;ch=true}
+    if(old.status!==st&&(ch||full||(e.updatedAt||0)*1000>(old.u||0))){old.status=st;ch=true}
+    if(!old.cover&&m.cover){old.cover=m.cover;ch=true}if(ch)up++}
+  return{n,add,up}}
+let aniBusy=false;
+async function autoAni(force){
+  const u=cfg.aniUser;if(!u||aniBusy||(!force&&Date.now()-(cfg.aniAt||0)<5*60e3))return;aniBusy=true;
+  try{const d=await ani(`query($u:String){MediaListCollection(userName:$u,type:MANGA){lists{entries{status progress updatedAt media{${MEDIA}}}}}}`,{u});
+    const r=aniMerge(d,false);cfg.aniAt=Date.now();save();
+    if(r.add||r.up){render();if($('vNews').style.display!=='none')renderNews();if(typeof toast==='function')toast('AniList : '+(r.up?r.up+' œuvre'+(r.up>1?'s':'')+' mise'+(r.up>1?'s':'')+' à jour':'')+(r.up&&r.add?' · ':'')+(r.add?r.add+' ajoutée'+(r.add>1?'s':''):''))}
+  }catch(e){console.warn('AniList',e)}
+  aniBusy=false}
+addEventListener('load',()=>setTimeout(()=>autoAni(true),1500));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoAni()});
+setInterval(()=>{if(document.visibilityState==='visible')autoAni()},5*60e3);
 async function importAni(){
   const u=$('aniUser').value.trim();$('eImp').textContent='';if(!u)return;$('eImp').style.color='var(--mut)';$('eImp').textContent='Import…';
   try{const d=await ani(`query($u:String){MediaListCollection(userName:$u,type:MANGA){lists{entries{status progress media{${MEDIA}}}}}}`,{u});
-    let n=0;for(const l of d.MediaListCollection.lists)for(const e of l.entries){
-      const m=toManga(e.media),old=lib[m.id];
-      lib[m.id]=Object.assign(old||m,{read:e.progress||0,status:STMAP[e.status]||'reading'});if(!old)lib[m.id].site='AniList';n++}
-    save();render();$('eImp').textContent=n+' mangas importés ✓';
+    const r=aniMerge(d,true);cfg.aniUser=u;cfg.aniAt=Date.now();save();render();
+    $('eImp').textContent=r.n+' œuvres lues sur AniList · '+r.add+' ajoutées · '+r.up+' mises à jour ✓ — suivi automatique activé';
   }catch(e){$('eImp').style.color='';$('eImp').textContent='Erreur : '+e.message+' (profil public ? pseudo exact ?)'}
 }
 
@@ -464,7 +489,7 @@ async function runBulk(items,isSeed){
 }
 /* ---------- introuvables ---------- */
 let pending=null;
-function openImp(){renderNF();$('pxState').textContent=cfg.proxy?'relais perso enregistré ✓':'pas de relais perso';dImp.showModal()}
+function openImp(){renderNF();$('aniUser').value=cfg.aniUser||'';$('aniState').textContent=cfg.aniUser?'Suivi actif pour « '+cfg.aniUser+' »'+(cfg.aniAt?', dernière lecture à '+new Date(cfg.aniAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'')+'.':'';$('pxState').textContent=cfg.proxy?'relais perso enregistré ✓':'pas de relais perso';dImp.showModal()}
 function renderNF(){const l=getNF();$('nfBox').style.display=l.length?'block':'none';$('nfN').textContent=l.length;
   $('nfList').innerHTML=l.map((x,i)=>`<div class="res" style="cursor:default"><div style="flex:1"><b>${esc(x.t)}</b><br><small style="color:var(--mut)">${ST[x.status]||''}</small></div><button onclick="fixNF(${i},'s')">Chercher</button><button onclick="fixNF(${i},'m')">À la main</button></div>`).join('')}
 function fixNF(i,mode){const it=getNF()[i];if(!it)return;pending=it;if(mode==='m')openMan(it.t);else{openAdd();$('sq').value=it.t;doSearch()}}
