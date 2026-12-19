@@ -230,6 +230,8 @@ code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
  <div class="row" style="margin-top:8px"><button class="primary" onclick="catchUp()">Caler sur le dernier chapitre sorti</button></div>
  <div class="help">Pour tous les mangas du statut choisi : « chapitres lus » = numéro du dernier chapitre publié sur MangaDex jusqu'à cette date (écrase les valeurs actuelles). Les mangas dont tu as fixé toi-même le chapitre sont ignorés. Pour « à jour », mets la date d'aujourd'hui. Garde cet écran ouvert et allumé : ~1 s par manga.</div>
  <div id="cuOut" class="help"></div>
+ <label>Noter ce que je lis ailleurs (iPhone, iPad, PC)</label>
+ <button class="primary" style="width:100%" onclick="luInstall()">📖 Installer le favori « J'ai lu »</button>
  <label>Lecteur intégré</label>
  <div class="row" style="margin:0"><button onclick="openProxy()">Relais MangaDex…</button><span class="help" style="margin:0" id="pxState"></span></div>
  <label>Synchroniser téléphone ⇄ PC</label>
@@ -244,6 +246,28 @@ code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
   <input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importFile(this)"></div>
  <div class="help">Tes données sont gardées dans ce navigateur uniquement. Copie une sauvegarde de temps en temps (ou pour passer d'un appareil à l'autre).</div>
  <div class="err" id="eImp"></div><div style="text-align:right;margin-top:10px"><button onclick="dImp.close()">Fermer</button></div></dialog>
+
+<dialog id="dLu"><h3 style="margin-top:0">📖 J'ai lu</h3>
+ <div id="luHead"></div>
+ <label>Chapitre lu</label><input id="luCh" type="number" step="any" inputmode="decimal">
+ <div id="luFind" style="display:none"><label>Quelle œuvre ?</label><input id="luQ" oninput="luFilter()" autocomplete="off">
+  <div id="luList" style="margin-top:6px;max-height:40vh;overflow:auto"></div>
+  <button style="width:100%;margin-top:8px" onclick="luAdd()">+ Pas dans ma bibliothèque : la chercher et l'ajouter</button></div>
+ <div class="row" style="margin-top:10px"><button class="primary" id="luOk" onclick="luApply()">Noter ce chapitre</button></div>
+ <div class="help" id="luOut"></div>
+ <div class="row" style="justify-content:space-between;margin-top:12px"><a class="chip on" id="luBack" href="#">↩ Retour au chapitre</a><button onclick="dLu.close()">Fermer</button></div></dialog>
+
+<dialog id="dLuI"><h3 style="margin-top:0">Favori « J'ai lu »</h3>
+ <div class="help" style="color:var(--txt);font-size:13px;margin-top:0">Quand tu finis un chapitre sur n'importe quel site (WEBTOON, MANGA Plus, Tapas…), touche ce favori : la page s'ouvre, reconnaît l'œuvre et le chapitre, et le note. Ça marche sur iPhone, iPad et ordinateur, sans rien installer.</div>
+ <ol style="font-size:13px;padding-left:20px;line-height:1.55">
+  <li>Touche <b>Copier le code</b> ci-dessous.</li>
+  <li>Dans Safari, mets n'importe quelle page en favori : bouton Partager → <b>Ajouter un signet</b>, dans <b>Favoris</b>. Nomme-le <b>J'ai lu</b>.</li>
+  <li>Ouvre les signets, touche <b>Modifier</b>, ouvre « J'ai lu », efface l'adresse et colle le code à la place. Enregistre.</li>
+  <li>À la fin d'un chapitre : touche la barre d'adresse (iPhone) ou la barre des favoris (iPad), puis <b>J'ai lu</b>.</li></ol>
+ <button class="primary" style="width:100%" onclick="luCopy(this)">📋 Copier le code</button>
+ <textarea id="luCode" readonly style="width:100%;height:70px;margin-top:8px;font:11px ui-monospace,monospace"></textarea>
+ <div class="help">La première fois sur une œuvre, tu choisis laquelle c'est. Ensuite c'est reconnu tout seul. Tape « J'ai lu » dans la barre d'adresse pour le retrouver vite.</div>
+ <div style="text-align:right;margin-top:10px"><button onclick="dLuI.close()">Fermer</button></div></dialog>
 
 <div id="toast"></div>
 <div id="rd" hidden>
@@ -494,7 +518,8 @@ function renderNF(){const l=getNF();$('nfBox').style.display=l.length?'block':'n
   $('nfList').innerHTML=l.map((x,i)=>`<div class="res" style="cursor:default"><div style="flex:1"><b>${esc(x.t)}</b><br><small style="color:var(--mut)">${ST[x.status]||''}</small></div><button onclick="fixNF(${i},'s')">Chercher</button><button onclick="fixNF(${i},'m')">À la main</button></div>`).join('')}
 function fixNF(i,mode){const it=getNF()[i];if(!it)return;pending=it;if(mode==='m')openMan(it.t);else{openAdd();$('sq').value=it.t;doSearch()}}
 function finishPending(id){if(!pending)return;const it=pending,e=lib[id];
-  e.status=it.status||e.status;if(it.ch&&!isNaN(+it.ch)){e.read=+it.ch;e.fixed=true}if(it.site)e.site=it.site;
+  e.status=it.status||e.status;if(it.ch&&!isNaN(+it.ch)){if(it.lu&&+it.ch>e.read)logCh(id,Math.floor(+it.ch)-e.read);e.read=Math.floor(+it.ch);e.fixed=true}
+  if(it.lu&&LU){if(LU.guess){cfg.luMap=cfg.luMap||{};cfg.luMap[luKey(LU.guess)]=id}toast('✓ '+e.title+' ajouté, chapitre '+fmt(e.read)+' noté')}if(it.site)e.site=it.site;
   delNF(it.t);markSeed(it.t);pending=null;save();renderNF()}
 function retryNF(){const l=getNF();if(l.length)runBulk(l.map(x=>({t:x.t,status:x.status,ch:x.ch,site:x.site})))}
 function copyNF(b){const t=getNF().map(x=>x.t).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>b.textContent='Copié ✓',()=>{$('bulk').value=t;b.textContent='Copie dans la zone « Liste de titres »'})}
@@ -1087,9 +1112,59 @@ function saveProxy(){const v=$('pxUrl').value.trim().replace(/\/+$/,'');
   cfg.proxy=v;save();testProxy()}
 function copyWorker(b){fetch('proxy-worker.js',{cache:'no-store'}).then(r=>r.text()).then(t=>navigator.clipboard.writeText(t)).then(()=>b.textContent='Code copié ✓',()=>{openTab('proxy-worker.js');b.textContent='Copie le code dans l’onglet ouvert'})}
 
+/* ===== Favori « J'ai lu » : noter un chapitre lu sur n'importe quel site (iPhone/iPad compris) ===== */
+const LU_BM="javascript:(()=>{const q=s=>encodeURIComponent((s||'').slice(0,300)),h=document.querySelector('h1'),o=document.querySelector('meta[property=\"og:title\"]');location.href='https://hbenguemalet.github.io/manga/#lu?u='+q(location.href)+'&t='+q(document.title)+'&o='+q(o&&o.content)+'&h='+q(h&&h.innerText)})()";
+let LU=null;
+const luKey=s=>nz(s).slice(0,60);
+function luParse(d){
+  const url=(()=>{try{return decodeURIComponent(d.u||'')}catch{return d.u||''}})();
+  const P=[/(?:chapter|chapitre|chap|ch|episode|épisode|ep)[\s._\-#\/:]*(\d+(?:[.,]\d+)?)/i,/episode_no=(\d+)/i,/[?&](?:ch|chapter|c)=(\d+(?:\.\d+)?)/i];
+  let ch=null;
+  for(const s of [d.o,d.h,d.t,url]){for(const p of P){const m=String(s||'').match(p);if(m){ch=parseFloat(m[1].replace(',','.'));break}}if(ch!=null)break}
+  if(ch==null){const m=url.match(/\/(\d+(?:\.\d+)?)\/?(?:[?#].*)?$/);if(m&&+m[1]<5000)ch=+m[1]}
+  /* titre deviné : partie avant « Chapter … » et avant le nom du site */
+  const cut=s=>String(s||'').replace(/\s*[-–—|:•»,]?\s*(?:chapter|chapitre|chap|ch\.|episode|épisode|ep\.)\s*[#\d].*$/i,'').split(/\s+[|–—•»]\s+|\s+-\s+/)[0].trim();
+  const guess=[d.o,d.h,d.t].map(cut).find(x=>x&&x.length>1)||'';
+  /* œuvre : correspondance mémorisée, sinon le plus long titre de la bibliothèque contenu dans la page */
+  let id=(cfg.luMap||{})[luKey(guess)];if(id&&!lib[id])id=null;
+  if(!id){const hay=nz([d.o,d.h,d.t,url.replace(/[-_\/]+/g,' ')].join(' '));let best=0;
+    for(const m of Object.values(lib)){const n=nz(m.title);if(n.length>=4&&n.length>best&&hay.includes(n)){best=n.length;id=m.id}}}
+  return{ch,guess,id,url:d.u}}
+function luStart(){
+  const h=location.hash;if(!h.startsWith('#lu?'))return false;
+  const p=new URLSearchParams(h.slice(4)),d={};for(const k of['u','t','o','h'])d[k]=p.get(k)||'';
+  history.replaceState(null,'',location.pathname+location.search);
+  LU=luParse(d);luShow();return true}
+function luShow(msg){
+  const{ch,guess,id,url}=LU,m=id&&lib[id];
+  $('luBack').href=url||'#';$('luBack').style.display=url?'':'none';
+  $('luCh').value=ch!=null?ch:'';$('luQ').value='';$('luList').innerHTML='';
+  if(m){$('luHead').innerHTML=`<b>${esc(m.title)}</b><br><small style="color:var(--mut)">tu en étais au chapitre ${fmt(m.read)}</small>`;$('luFind').style.display='none';$('luOk').style.display=''}
+  else{$('luHead').innerHTML=`Œuvre non reconnue${guess?' : <b>'+esc(guess)+'</b>':''}.<br><small style="color:var(--mut)">Choisis-la dans ta bibliothèque ou ajoute-la. Je m'en souviendrai pour la prochaine fois.</small>`;
+    $('luFind').style.display='';$('luOk').style.display='none';$('luQ').value=guess;luFilter()}
+  $('luOut').textContent=msg||'';if(!dLu.open)dLu.showModal();if(m&&ch!=null&&!msg)luApply()}
+function luFilter(){const q=nz($('luQ').value);const l=Object.values(lib).filter(m=>!q||nz(m.title).includes(q)||q.includes(nz(m.title))).slice(0,8);
+  $('luList').innerHTML=l.map(m=>`<div class="res" onclick="luPick('${m.id}')"><img src="${m.cover||''}" alt=""><div><b>${esc(m.title)}</b><br><small style="color:var(--mut)">ch. ${fmt(m.read)}</small></div></div>`).join('')||'<div class="help">Rien dans ta bibliothèque sous ce nom.</div>'}
+function luPick(id){LU.id=id;cfg.luMap=cfg.luMap||{};if(LU.guess)cfg.luMap[luKey(LU.guess)]=id;save();luShow()}
+function luAdd(){const ch=+$('luCh').value;pending={t:LU.guess||$('luQ').value,status:'reading',ch:ch||null,lu:1};dLu.close();openAdd();$('sq').value=$('luQ').value||LU.guess;doSearch()}
+function luApply(force){
+  const m=lib[LU.id],ch=parseFloat($('luCh').value);if(!m)return;
+  if(isNaN(ch)){$('luOut').textContent='Indique le numéro du chapitre.';return}
+  const n=Math.floor(ch);
+  if(n<m.read&&!force){$('luOut').innerHTML=`Tu étais déjà au chapitre ${fmt(m.read)}. <button onclick="luApply(1)">Mettre quand même ${fmt(n)}</button>`;return}
+  LU.prev={id:m.id,read:m.read,status:m.status};
+  if(n>m.read)logCh(m.id,n-m.read);m.read=n;m.fixed=true;m.edited=true;if(m.status==='plan_to_read'||m.status==='on_hold')m.status='reading';
+  if(LU.guess){cfg.luMap=cfg.luMap||{};cfg.luMap[luKey(LU.guess)]=m.id}
+  save();render();$('luHead').innerHTML=`<b>${esc(m.title)}</b><br><span style="color:#4caf50">✓ chapitre ${fmt(n)} noté comme lu</span>`;
+  $('luOut').innerHTML='<button class="lnk" onclick="luUndo()">Annuler</button>'}
+function luUndo(){const p=LU&&LU.prev;if(!p||!lib[p.id])return;const m=lib[p.id];m.read=p.read;m.status=p.status;save();render();LU.prev=null;luShow('Annulé.')}
+function luInstall(){$('luCode').value=LU_BM;dLuI.showModal()}
+function luCopy(b){(navigator.clipboard?navigator.clipboard.writeText(LU_BM):Promise.reject()).then(()=>b.textContent='Code copié ✓',()=>{$('luCode').select();b.textContent='Sélectionné : copie-le'})}
+
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 _ls=lastSeen();if(cfg.view==='list'){$('bGrid').classList.remove('on');$('bList').classList.add('on')}
 loadNews().then(badge).catch(()=>{});
-if(location.hash==='#stats')tab('stats');else if(location.hash==='#news')tab('news');
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#lu?'))luStart()});
+if(luStart());else if(location.hash==='#stats')tab('stats');else if(location.hash==='#news')tab('news');
 render();
 </script></body></html>
