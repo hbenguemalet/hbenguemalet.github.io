@@ -62,7 +62,8 @@
   },
   "Kateikyoushi Hitman Reborn!": {
    "md": {
-    "id": "26937cf3-0fba-4651-995d-5ebcc8a15eb2"
+    "id": "26937cf3-0fba-4651-995d-5ebcc8a15eb2",
+    "last": 143.0
    },
    "mu": {
     "id": 65071751600,
@@ -73,10 +74,10 @@
   },
   "Magi: The Labyrinth of Magic": {
    "md": {
-    "miss": 1797746813
+    "miss": 1797786723
    },
    "mu": {
-    "miss": 1797746816
+    "miss": 1797786725
    },
    "warned": true
   },
@@ -94,14 +95,17 @@
   "One Piece": {
    "md": {
     "id": "a1c7c817-4e59-43b7-9365-09675a149a6f",
-    "last": 1201.0
+    "last": 1202.0
    },
    "mu": {
     "id": 55099564912,
-    "last": 1201.0,
+    "last": 1202.0,
     "url": "https://www.mangaupdates.com/series/pb8uwds/one-piece"
    },
-   "name": "One Piece"
+   "name": "One Piece",
+   "notified": [
+    1202.0
+   ]
   },
   "Red Storm": {
    "md": {
@@ -117,7 +121,7 @@
   },
   "Surviving as a Fourth Class Extra in a Ruined World": {
    "md": {
-    "miss": 1797746818
+    "miss": 1797786727
    },
    "mu": {
     "id": 72004777185,
@@ -154,5 +158,5 @@
    "name": "World Trigger"
   }
  },
- "updated": "2026-12-20T12:00:48+00:00"
+ "updated": "2026-12-20T17:12:08+00:00"
 }
