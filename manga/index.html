@@ -1159,14 +1159,17 @@ function luStart(){
 function luShow(msg){
   const{ch,guess,id,url}=LU,m=id&&lib[id];
   $('luBack').href=url||'#';$('luBack').style.display=url?'':'none';
-  $('luCh').value=ch!=null?ch:'';$('luQ').value='';$('luList').innerHTML='';
+  $('luCh').value=ch!=null?ch:(m?m.read+1:'');$('luQ').value='';$('luList').innerHTML='';
   if(m){$('luHead').innerHTML=`<b>${esc(m.title)}</b><br><small style="color:var(--mut)">tu en étais au chapitre ${fmt(m.read)}</small>`;$('luFind').style.display='none';$('luOk').style.display=''}
+  else if(LU.inv){$('luHead').innerHTML=`L'appli WebComics copie un lien d'invitation, sans l'épisode.<br><small style="color:var(--mut)">Choisis l'œuvre : le chapitre suivant est proposé, corrige-le si besoin.</small>`;
+    $('luFind').style.display='';$('luOk').style.display='none';$('luQ').value='';luFilter()}
   else{$('luHead').innerHTML=`Œuvre non reconnue${guess?' : <b>'+esc(guess)+'</b>':''}.<br><small style="color:var(--mut)">Choisis-la dans ta bibliothèque ou ajoute-la. Je m'en souviendrai pour la prochaine fois.</small>`;
     $('luFind').style.display='';$('luOk').style.display='none';$('luQ').value=guess;luFilter()}
   $('luOut').textContent=msg||'';if(!dLu.open)dLu.showModal();if(m&&ch!=null&&!msg)luApply()}
-function luFilter(){const q=nz($('luQ').value);const l=Object.values(lib).filter(m=>!q||nz(m.title).includes(q)||q.includes(nz(m.title))).slice(0,8);
+function luFilter(){const q=nz($('luQ').value),ls=lastSeen(),rk=m=>(m.status==='reading'||m.status==='re_reading'?'1':'0')+(ls[m.id]||'');
+  const l=Object.values(lib).filter(m=>!q||nz(m.title).includes(q)||q.includes(nz(m.title))).sort((a,b)=>rk(b).localeCompare(rk(a))).slice(0,8);
   $('luList').innerHTML=l.map(m=>`<div class="res" onclick="luPick('${m.id}')"><img src="${m.cover||''}" alt=""><div><b>${esc(m.title)}</b><br><small style="color:var(--mut)">ch. ${fmt(m.read)}</small></div></div>`).join('')||'<div class="help">Rien dans ta bibliothèque sous ce nom.</div>'}
-function luPick(id){LU.id=id;cfg.luMap=cfg.luMap||{};if(LU.guess)cfg.luMap[luKey(LU.guess)]=id;save();luShow()}
+function luPick(id){LU.id=id;LU.inv=0;cfg.luMap=cfg.luMap||{};if(LU.guess)cfg.luMap[luKey(LU.guess)]=id;save();luShow()}
 function luAdd(){const ch=+$('luCh').value;pending={t:LU.guess||$('luQ').value,status:'reading',ch:ch||null,lu:1};dLu.close();openAdd();$('sq').value=$('luQ').value||LU.guess;doSearch()}
 function luApply(force){
   const m=lib[LU.id],ch=parseFloat($('luCh').value);if(!m)return;
@@ -1186,7 +1189,9 @@ async function luClip(){let t='';try{t=await navigator.clipboard.readText()}catc
   $('luPaste').value=t||'';$('luPErr').textContent='';dLuP.showModal();setTimeout(()=>$('luPaste').focus(),80)}
 function luFromText(t){t=String(t||'').trim();if(!t){$('luPErr').textContent='Colle d’abord le lien.';return}
   const m=t.match(/https?:\/\/\S+/),u=m?m[0].replace(/[)\].,;]+$/,''):'',rest=t.replace(u,' ').trim();
-  if(dLuP.open)dLuP.close();LU=luParse({u,t:rest,o:'',h:''});luShow()}
+  if(dLuP.open)dLuP.close();
+  if(/comi\.life|invite ?code|Download WebComics/i.test(t)){LU={ch:null,guess:'',id:null,url:'',inv:1};luShow();return}
+  LU=luParse({u,t:rest,o:'',h:''});luShow()}
 function luInstall(){$('luCode').value=LU_BM;dLuI.showModal()}
 function luCopy(b){(navigator.clipboard?navigator.clipboard.writeText(LU_BM):Promise.reject()).then(()=>b.textContent='Code copié ✓',()=>{$('luCode').select();b.textContent='Sélectionné : copie-le'})}
 
