@@ -118,7 +118,7 @@ img.bad{min-height:0!important;cursor:pointer}
 code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
 </style></head><body>
 <header><h1>📚 Ma bibliothèque de mangas</h1>
-<div><button class="primary" onclick="rdFindOpen()" title="Lire n'importe quelle œuvre (touche L)">🔎 Lire</button> <button onclick="pending=null;openAdd()">+ Ajouter</button> <button onclick="openImp()">Importer / Sauvegarde</button></div><div id="cloud" class="help" style="width:100%;margin:4px 0 0;font-size:12px"></div></header>
+<div><button onclick="luClip()" title="Noter un épisode à partir d'un lien copié">📋 J'ai lu</button> <button class="primary" onclick="rdFindOpen()" title="Lire n'importe quelle œuvre (touche L)">🔎 Lire</button> <button onclick="pending=null;openAdd()">+ Ajouter</button> <button onclick="openImp()">Importer / Sauvegarde</button></div><div id="cloud" class="help" style="width:100%;margin:4px 0 0;font-size:12px"></div></header>
 <main>
  <div class="tabs"><button id="tLib" class="on" onclick="tab('lib')">Bibliothèque</button><button id="tNews" onclick="tab('news')">Nouveautés<b id="nBadge" style="display:none;background:var(--acc);color:#fff;border-radius:999px;padding:0 7px;margin-left:6px;font-size:12px"></b></button><button id="tStats" onclick="tab('stats')">Statistiques</button></div>
  <section id="vLib">
@@ -257,6 +257,13 @@ code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
  <div class="help" id="luOut"></div>
  <div class="row" style="justify-content:space-between;margin-top:12px"><a class="chip on" id="luBack" href="#">↩ Retour au chapitre</a><button onclick="dLu.close()">Fermer</button></div></dialog>
 
+<dialog id="dLuP"><h3 style="margin-top:0">📋 J'ai lu</h3>
+ <div class="help" style="color:var(--txt);font-size:13px;margin-top:0">Colle le lien de l'épisode (dans l'appli : Partager → <b>Copier le lien</b>).</div>
+ <textarea id="luPaste" style="width:100%;height:70px;margin-top:8px" placeholder="https://www.webcomicsapp.com/…"></textarea>
+ <div class="row" style="margin-top:8px"><button class="primary" onclick="luFromText($('luPaste').value)">Noter</button></div>
+ <div class="err" id="luPErr"></div>
+ <div style="text-align:right;margin-top:10px"><button onclick="dLuP.close()">Fermer</button></div></dialog>
+
 <dialog id="dLuI"><h3 style="margin-top:0">Favori « J'ai lu »</h3>
  <div class="help" style="color:var(--txt);font-size:13px;margin-top:0">Quand tu finis un chapitre sur n'importe quel site (WEBTOON, MANGA Plus, Tapas…), touche ce favori : la page s'ouvre, reconnaît l'œuvre et le chapitre, et le note. Ça marche sur iPhone, iPad et ordinateur, sans rien installer.</div>
  <ol style="font-size:13px;padding-left:20px;line-height:1.55">
@@ -266,7 +273,8 @@ code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
   <li>À la fin d'un chapitre : touche la barre d'adresse (iPhone) ou la barre des favoris (iPad), puis <b>J'ai lu</b>.</li></ol>
  <button class="primary" style="width:100%" onclick="luCopy(this)">📋 Copier le code</button>
  <textarea id="luCode" readonly style="width:100%;height:70px;margin-top:8px;font:11px ui-monospace,monospace"></textarea>
- <details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px"><b>Depuis une appli (WEBTOON…) : bouton Partager</b></summary>
+ <div class="help" style="color:var(--txt);font-size:13px;margin-top:12px"><b>Le plus simple depuis une appli (WebComics…)</b> : dans l'appli, Partager → <b>Copier le lien</b>. Ouvre ta bibliothèque et touche <b>📋 J'ai lu</b> en haut : elle lit le lien copié et note l'épisode. Si l'iPhone demande « Coller », accepte.</div>
+ <details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px"><b>Variante : raccourci dans le menu Partager de l'iPhone</b></summary>
  <div class="help" style="color:var(--txt);font-size:13px">Les applis n'ont pas de favoris, mais leur bouton <b>Partager</b> peut envoyer le lien de l'épisode à ta bibliothèque. À créer une fois dans l'app <b>Raccourcis</b> :</div>
  <ol style="font-size:13px;padding-left:20px;line-height:1.55">
   <li>Raccourcis → <b>+</b> → nomme-le <b>J'ai lu</b>.</li>
@@ -1171,6 +1179,14 @@ function luApply(force){
   save();render();$('luHead').innerHTML=`<b>${esc(m.title)}</b><br><span style="color:#4caf50">✓ chapitre ${fmt(n)} noté comme lu</span>`;
   $('luOut').innerHTML='<button class="lnk" onclick="luUndo()">Annuler</button>'}
 function luUndo(){const p=LU&&LU.prev;if(!p||!lib[p.id])return;const m=lib[p.id];m.read=p.read;m.status=p.status;save();render();LU.prev=null;luShow('Annulé.')}
+
+/* lien copié dans une appli (WebComics…) : on le lit dans le presse-papiers */
+async function luClip(){let t='';try{t=await navigator.clipboard.readText()}catch{}
+  if(t&&/https?:\/\/|ch(apter)?\.?\s*\d|episode/i.test(t)){luFromText(t);return}
+  $('luPaste').value=t||'';$('luPErr').textContent='';dLuP.showModal();setTimeout(()=>$('luPaste').focus(),80)}
+function luFromText(t){t=String(t||'').trim();if(!t){$('luPErr').textContent='Colle d’abord le lien.';return}
+  const m=t.match(/https?:\/\/\S+/),u=m?m[0].replace(/[)\].,;]+$/,''):'',rest=t.replace(u,' ').trim();
+  if(dLuP.open)dLuP.close();LU=luParse({u,t:rest,o:'',h:''});luShow()}
 function luInstall(){$('luCode').value=LU_BM;dLuI.showModal()}
 function luCopy(b){(navigator.clipboard?navigator.clipboard.writeText(LU_BM):Promise.reject()).then(()=>b.textContent='Code copié ✓',()=>{$('luCode').select();b.textContent='Sélectionné : copie-le'})}
 
