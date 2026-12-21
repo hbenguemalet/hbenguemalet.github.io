@@ -1166,12 +1166,16 @@ function luShow(msg){
   const{ch,guess,id,url}=LU,m=id&&lib[id];
   $('luBack').href=url||'#';$('luBack').style.display=url?'':'none';
   $('luCh').value=ch!=null?ch:(m?m.read+1:'');$('luQ').value='';$('luList').innerHTML='';
-  if(m){$('luHead').innerHTML=`<b>${esc(m.title)}</b><br><small style="color:var(--mut)">tu en étais au chapitre ${fmt(m.read)}</small>`;$('luFind').style.display='none';$('luOk').style.display=''}
+  if(m){$('luHead').innerHTML=`<b>${esc(m.title)}</b><br><small style="color:var(--mut)">tu en étais au chapitre ${fmt(m.read)}${LU.inv?' · <button class="lnk" onclick="luOther()">autre œuvre</button>':''}</small>`;$('luFind').style.display='none';$('luOk').style.display=''}
   else if(LU.inv){$('luHead').innerHTML=`L'appli WebComics copie un lien d'invitation, sans l'épisode.<br><small style="color:var(--mut)">Choisis l'œuvre : le chapitre suivant est proposé, corrige-le si besoin.</small>`;
     $('luFind').style.display='';$('luOk').style.display='none';$('luQ').value='';luFilter()}
   else{$('luHead').innerHTML=`Œuvre non reconnue${guess?' : <b>'+esc(guess)+'</b>':''}.<br><small style="color:var(--mut)">Choisis-la dans ta bibliothèque ou ajoute-la. Je m'en souviendrai pour la prochaine fois.</small>`;
     $('luFind').style.display='';$('luOk').style.display='none';$('luQ').value=guess;luFilter()}
   $('luOut').textContent=msg||'';if(!dLu.open)dLu.showModal();if(m&&ch!=null&&!msg)luApply()}
+function luRecent(){const ls=lastSeen();let best=null;
+  for(const m of Object.values(lib))if((m.status==='reading'||m.status==='re_reading')&&ls[m.id]&&(!best||ls[m.id]>ls[best.id]))best=m;
+  return best&&best.id}
+function luOther(){LU.id=null;LU.inv=1;luShow()}
 function luFilter(){const q=nz($('luQ').value),ls=lastSeen(),rk=m=>(m.status==='reading'||m.status==='re_reading'?'1':'0')+(ls[m.id]||'');
   const l=Object.values(lib).filter(m=>!q||nz(m.title).includes(q)||q.includes(nz(m.title))).sort((a,b)=>rk(b).localeCompare(rk(a))).slice(0,8);
   $('luList').innerHTML=l.map(m=>`<div class="res" onclick="luPick('${m.id}')"><img src="${m.cover||''}" alt=""><div><b>${esc(m.title)}</b><br><small style="color:var(--mut)">ch. ${fmt(m.read)}</small></div></div>`).join('')||'<div class="help">Rien dans ta bibliothèque sous ce nom.</div>'}
@@ -1198,7 +1202,7 @@ function luFromText(t){t=String(t||'').trim();if(!t){$('luPErr').textContent='Co
   if(dLuP.open)dLuP.close();
   const sh=t.match(/https?:\/\/comi\.life\/\w+/i);
   if(sh){luResolve(sh[0]);return}
-  if(/invite ?code|Download WebComics/i.test(t)){LU={ch:null,guess:'',id:null,url:'',inv:1};luShow();return}
+  if(/invite ?code|Download WebComics/i.test(t)){LU={ch:null,guess:'',id:luRecent(),url:'',inv:1};luShow();return}
   LU=luParse({u,t:rest,o:'',h:''});luShow()}
 /* lien court WebComics : le navigateur ne peut pas suivre la redirection seul → ton relais, sinon un service public */
 async function luResolve(short){
@@ -1207,7 +1211,7 @@ async function luResolve(short){
   const tries=[cfg.proxy&&(async()=>{const r=await fetch(cfg.proxy+'/resolve?u='+encodeURIComponent(s));return(await r.json()).url}),
     async()=>{const r=await fetch('https://api.allorigins.win/get?url='+encodeURIComponent(s));return((await r.json()).status||{}).url}].filter(Boolean);
   for(const f of tries){try{const u=await f();if(u&&/webcomicsapp\.com\/[a-z]{2}\//.test(u)){fin=u;break}}catch{}}
-  if(fin){LU=luParse({u:fin,t:'',o:'',h:''});luShow()}else{luShow();$('luOut').textContent='Je n’ai pas pu suivre le lien (relais absent ou service public indisponible) : choisis l’œuvre à la main.'}}
+  if(fin){LU=luParse({u:fin,t:'',o:'',h:''});luShow()}else{LU.id=luRecent();luShow()}}
 function luInstall(){$('luCode').value=LU_BM;dLuI.showModal()}
 function luCopy(b){(navigator.clipboard?navigator.clipboard.writeText(LU_BM):Promise.reject()).then(()=>b.textContent='Code copié ✓',()=>{$('luCode').select();b.textContent='Sélectionné : copie-le'})}
 
