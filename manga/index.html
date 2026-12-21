@@ -273,6 +273,12 @@ code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
   <li>À la fin d'un chapitre : touche la barre d'adresse (iPhone) ou la barre des favoris (iPad), puis <b>J'ai lu</b>.</li></ol>
  <button class="primary" style="width:100%" onclick="luCopy(this)">📋 Copier le code</button>
  <textarea id="luCode" readonly style="width:100%;height:70px;margin-top:8px;font:11px ui-monospace,monospace"></textarea>
+ <details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px"><b>Appli WebComics : raccourci « J'ai lu » sans relais</b></summary>
+ <div class="help" style="color:var(--txt);font-size:13px">L'appli copie un lien court (comi.life) qui mène à l'épisode. L'iPhone sait le suivre lui-même. Dans l'app <b>Raccourcis</b> → <b>+</b>, nomme-le <b>J'ai lu WebComics</b> et ajoute dans l'ordre :</div>
+ <ol style="font-size:13px;padding-left:20px;line-height:1.55">
+  <li><b>Obtenir le presse-papiers</b></li><li><b>Obtenir les URL de l'entrée</b></li><li><b>Développer l'URL</b></li><li><b>Encoder en URL</b></li>
+  <li><b>Texte</b> : <code>https://hbenguemalet.github.io/manga/#lu?u=</code> suivi de la variable <b>Texte encodé en URL</b></li><li><b>Ouvrir les URL</b></li></ol>
+ <div class="help">Ajoute-le à l'écran d'accueil (ⓘ → Ajouter à l'écran d'accueil). Dans l'appli : Partager → Copier le lien, puis touche ce raccourci.</div></details>
  <div class="help" style="color:var(--txt);font-size:13px;margin-top:12px"><b>Le plus simple depuis une appli (WebComics…)</b> : dans l'appli, Partager → <b>Copier le lien</b>. Ouvre ta bibliothèque et touche <b>📋 J'ai lu</b> en haut : elle lit le lien copié et note l'épisode. Si l'iPhone demande « Coller », accepte.</div>
  <details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px"><b>Variante : raccourci dans le menu Partager de l'iPhone</b></summary>
  <div class="help" style="color:var(--txt);font-size:13px">Les applis n'ont pas de favoris, mais leur bouton <b>Partager</b> peut envoyer le lien de l'épisode à ta bibliothèque. À créer une fois dans l'app <b>Raccourcis</b> :</div>
@@ -1190,8 +1196,18 @@ async function luClip(){let t='';try{t=await navigator.clipboard.readText()}catc
 function luFromText(t){t=String(t||'').trim();if(!t){$('luPErr').textContent='Colle d’abord le lien.';return}
   const m=t.match(/https?:\/\/\S+/),u=m?m[0].replace(/[)\].,;]+$/,''):'',rest=t.replace(u,' ').trim();
   if(dLuP.open)dLuP.close();
-  if(/comi\.life|invite ?code|Download WebComics/i.test(t)){LU={ch:null,guess:'',id:null,url:'',inv:1};luShow();return}
+  const sh=t.match(/https?:\/\/comi\.life\/\w+/i);
+  if(sh){luResolve(sh[0]);return}
+  if(/invite ?code|Download WebComics/i.test(t)){LU={ch:null,guess:'',id:null,url:'',inv:1};luShow();return}
   LU=luParse({u,t:rest,o:'',h:''});luShow()}
+/* lien court WebComics : le navigateur ne peut pas suivre la redirection seul → ton relais, sinon un service public */
+async function luResolve(short){
+  LU={ch:null,guess:'',id:null,url:'',inv:1};$('luHead').textContent='Je suis le lien de l’appli…';$('luFind').style.display='none';$('luOk').style.display='none';$('luOut').textContent='';if(!dLu.open)dLu.showModal();
+  const s=short.replace(/^http:/,'https:');let fin='';
+  const tries=[cfg.proxy&&(async()=>{const r=await fetch(cfg.proxy+'/resolve?u='+encodeURIComponent(s));return(await r.json()).url}),
+    async()=>{const r=await fetch('https://api.allorigins.win/get?url='+encodeURIComponent(s));return((await r.json()).status||{}).url}].filter(Boolean);
+  for(const f of tries){try{const u=await f();if(u&&/webcomicsapp\.com\/[a-z]{2}\//.test(u)){fin=u;break}}catch{}}
+  if(fin){LU=luParse({u:fin,t:'',o:'',h:''});luShow()}else{luShow();$('luOut').textContent='Je n’ai pas pu suivre le lien (relais absent ou service public indisponible) : choisis l’œuvre à la main.'}}
 function luInstall(){$('luCode').value=LU_BM;dLuI.showModal()}
 function luCopy(b){(navigator.clipboard?navigator.clipboard.writeText(LU_BM):Promise.reject()).then(()=>b.textContent='Code copié ✓',()=>{$('luCode').select();b.textContent='Sélectionné : copie-le'})}
 
