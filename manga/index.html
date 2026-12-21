@@ -266,6 +266,15 @@ code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
   <li>À la fin d'un chapitre : touche la barre d'adresse (iPhone) ou la barre des favoris (iPad), puis <b>J'ai lu</b>.</li></ol>
  <button class="primary" style="width:100%" onclick="luCopy(this)">📋 Copier le code</button>
  <textarea id="luCode" readonly style="width:100%;height:70px;margin-top:8px;font:11px ui-monospace,monospace"></textarea>
+ <details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px"><b>Depuis une appli (WEBTOON…) : bouton Partager</b></summary>
+ <div class="help" style="color:var(--txt);font-size:13px">Les applis n'ont pas de favoris, mais leur bouton <b>Partager</b> peut envoyer le lien de l'épisode à ta bibliothèque. À créer une fois dans l'app <b>Raccourcis</b> :</div>
+ <ol style="font-size:13px;padding-left:20px;line-height:1.55">
+  <li>Raccourcis → <b>+</b> → nomme-le <b>J'ai lu</b>.</li>
+  <li>Touche <b>ⓘ</b> → active <b>Afficher dans la feuille de partage</b> (types : URL et Texte).</li>
+  <li>Ajoute l'action <b>Encoder en URL</b> (sur « Entrée du raccourci »).</li>
+  <li>Ajoute l'action <b>Texte</b> et écris <code>https://hbenguemalet.github.io/manga/#lu?u=</code> suivi de la variable <b>Texte encodé en URL</b>.</li>
+  <li>Ajoute l'action <b>Ouvrir les URL</b>. C'est fini.</li></ol>
+ <div class="help">À la fin d'un épisode dans l'appli : Partager → <b>J'ai lu</b>. Ta bibliothèque s'ouvre et note l'épisode.</div></details>
  <div class="help">La première fois sur une œuvre, tu choisis laquelle c'est. Ensuite c'est reconnu tout seul. Tape « J'ai lu » dans la barre d'adresse pour le retrouver vite.</div>
  <div style="text-align:right;margin-top:10px"><button onclick="dLuI.close()">Fermer</button></div></dialog>
 
@@ -1125,11 +1134,15 @@ function luParse(d){
   /* titre deviné : partie avant « Chapter … » et avant le nom du site */
   const cut=s=>String(s||'').replace(/\s*[-–—|:•»,]?\s*(?:chapter|chapitre|chap|ch\.|episode|épisode|ep\.)\s*[#\d].*$/i,'').split(/\s+[|–—•»]\s+|\s+-\s+/)[0].trim();
   const guess=[d.o,d.h,d.t].map(cut).find(x=>x&&x.length>1)||'';
+  /* lien partagé seul (appli WEBTOON, Raccourci iOS…) : titre tiré de l'adresse, ex. /en/action/eleceed/episode-300/ */
+  const slug=()=>{try{const seg=new URL(d.u).pathname.split('/').filter(x=>x&&!/^(en|fr|es|de|id|th|zh-hant|viewer|list|series|manga|comic|title|webtoon|read|chapter|episode|action|fantasy|drama|romance|comedy|thriller|horror|sf|sports|slice-of-life|supernatural|mystery|heartwarming|historical|superhero|informative|graphic-novel)$/i.test(x)&&!/(chapter|episode|ep|ch)[-_]?\d|^\d+$|^[0-9a-f-]{20,}$/i.test(x));
+    return(seg.sort((a,b)=>b.length-a.length)[0]||'').replace(/[-_]+/g,' ').trim()}catch{return''}};
+  const guess2=guess||slug();
   /* œuvre : correspondance mémorisée, sinon le plus long titre de la bibliothèque contenu dans la page */
-  let id=(cfg.luMap||{})[luKey(guess)];if(id&&!lib[id])id=null;
+  let id=(cfg.luMap||{})[luKey(guess2)];if(id&&!lib[id])id=null;
   if(!id){const hay=nz([d.o,d.h,d.t,url.replace(/[-_\/]+/g,' ')].join(' '));let best=0;
     for(const m of Object.values(lib)){const n=nz(m.title);if(n.length>=4&&n.length>best&&hay.includes(n)){best=n.length;id=m.id}}}
-  return{ch,guess,id,url:d.u}}
+  return{ch,guess:guess2,id,url:d.u}}
 function luStart(){
   const h=location.hash;if(!h.startsWith('#lu?'))return false;
   const p=new URLSearchParams(h.slice(4)),d={};for(const k of['u','t','o','h'])d[k]=p.get(k)||'';
