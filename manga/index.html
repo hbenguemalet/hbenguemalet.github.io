@@ -1127,9 +1127,9 @@ let LU=null;
 const luKey=s=>nz(s).slice(0,60);
 function luParse(d){
   const url=(()=>{try{return decodeURIComponent(d.u||'')}catch{return d.u||''}})();
-  const P=[/(?:chapter|chapitre|chap|ch|episode|épisode|ep)[\s._\-#\/:]*(\d+(?:[.,]\d+)?)/i,/episode_no=(\d+)/i,/[?&](?:ch|chapter|c)=(\d+(?:\.\d+)?)/i];
+  const P=[/webcomicsapp\.com\/[a-z-]+\/[a-z0-9-]+\/[a-z0-9-]+\/(\d+(?:\.\d+)?)\/[0-9a-f]{24}/i,/(?:chapter|chapitre|chap|ch|episode|épisode|ep)[\s._\-#\/:]*(\d+(?:[.,]\d+)?)/i,/episode_no=(\d+)/i,/[?&](?:ch|chapter|c)=(\d+(?:\.\d+)?)/i];
   let ch=null;
-  for(const s of [d.o,d.h,d.t,url]){for(const p of P){const m=String(s||'').match(p);if(m){ch=parseFloat(m[1].replace(',','.'));break}}if(ch!=null)break}
+  for(const s of [d.o,d.h,d.t,url]){for(const p of (s===url?P:P.slice(1))){const m=String(s||'').match(p);if(m){ch=parseFloat(m[1].replace(',','.'));break}}if(ch!=null)break}
   if(ch==null){const m=url.match(/\/(\d+(?:\.\d+)?)\/?(?:[?#].*)?$/);if(m&&+m[1]<5000)ch=+m[1]}
   /* titre deviné : partie avant « Chapter … » et avant le nom du site */
   const cut=s=>String(s||'').replace(/\s*[-–—|:•»,]?\s*(?:chapter|chapitre|chap|ch\.|episode|épisode|ep\.)\s*[#\d].*$/i,'').split(/\s+[|–—•»]\s+|\s+-\s+/)[0].trim();
