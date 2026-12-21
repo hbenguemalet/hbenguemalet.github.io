@@ -74,10 +74,10 @@
   },
   "Magi: The Labyrinth of Magic": {
    "md": {
-    "miss": 1797786723
+    "miss": 1797812472
    },
    "mu": {
-    "miss": 1797786725
+    "miss": 1797812476
    },
    "warned": true
   },
@@ -121,7 +121,7 @@
   },
   "Surviving as a Fourth Class Extra in a Ruined World": {
    "md": {
-    "miss": 1797786727
+    "miss": 1797812478
    },
    "mu": {
     "id": 72004777185,
@@ -158,5 +158,5 @@
    "name": "World Trigger"
   }
  },
- "updated": "2026-12-20T20:41:46+00:00"
+ "updated": "2026-12-21T00:21:19+00:00"
 }
