@@ -94,6 +94,9 @@ kbd{background:#2a2c36;border:1px solid var(--line);border-bottom-width:2px;bord
 #rdSel{max-width:120px;padding:6px}
 #rdBody{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-top:58px;outline:none}
 #rdBody.pg{padding-top:0;overflow:hidden}
+#rdBody.off{overflow:hidden;display:flex;flex-direction:column}
+#offF{flex:1;width:100%;border:0;background:#fff}
+.offB{display:flex;gap:8px;align-items:center;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#0f1014;border-top:1px solid var(--line)}.offB .chip{font-size:13px}.offB .primary{flex:1;padding:11px}
 .rdV img{display:block;width:100%;max-width:var(--rdw,860px);margin:0 auto;min-height:60vh;background:#15161b}
 .rdV img.ok{min-height:0;background:none}
 img.bad{min-height:0!important;cursor:pointer}
@@ -257,6 +260,11 @@ code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
  <div class="help" id="luOut"></div>
  <div class="row" style="justify-content:space-between;margin-top:12px"><a class="chip on" id="luBack" href="#">↩ Retour au chapitre</a><button onclick="dLu.close()">Fermer</button></div></dialog>
 
+<dialog id="dSrc"><h3 style="margin-top:0" id="srcT"></h3>
+ <div class="help" style="margin:0 0 6px">Où veux-tu lire cette œuvre ? Je m'en souviendrai. Vérifie que le titre est le bon.</div>
+ <div id="srcL"></div>
+ <div style="text-align:right;margin-top:10px"><button onclick="dSrc.close()">Fermer</button></div></dialog>
+
 <dialog id="dLuP"><h3 style="margin-top:0">📋 J'ai lu</h3>
  <div class="help" style="color:var(--txt);font-size:13px;margin-top:0">Colle le lien de l'épisode (dans l'appli : Partager → <b>Copier le lien</b>).</div>
  <textarea id="luPaste" style="width:100%;height:70px;margin-top:8px" placeholder="https://www.webcomicsapp.com/…"></textarea>
@@ -311,8 +319,8 @@ code{background:#2a2c36;border-radius:4px;padding:0 4px;font-size:12px}
 <dialog id="dFind"><h3 style="margin-top:0">Lire n'importe quelle œuvre</h3>
  <input id="fq" placeholder="Titre : manga, manhwa, manhua…" oninput="findDeb()" autocomplete="off">
  <label style="display:flex;gap:8px;align-items:center;margin:8px 0 0;color:var(--mut);font-size:13px"><input type="checkbox" id="fAv" checked onchange="doFind()" style="width:auto"> Seulement les œuvres lisibles ici (chapitres disponibles dans ta langue)</label>
- <div id="fRes" style="margin-top:8px;max-height:60vh;overflow:auto"></div><div class="err" id="fErr"></div>
- <div class="help">Catalogue MangaDex (titres anglais, romaji, coréens, chinois…). Touche une œuvre pour voir ses chapitres et la lire ici.</div>
+ <div style="margin-top:8px;max-height:60vh;overflow:auto"><div id="fOff"></div><div id="fRes"></div></div><div class="err" id="fErr"></div>
+ <div class="help">WEBTOON, WebComics et MangaDex. Touche une œuvre pour voir ses chapitres et la lire ici.</div>
  <div style="text-align:right;margin-top:10px"><button onclick="dFind.close()">Fermer</button></div></dialog>
 
 <dialog id="dProxy"><h3 style="margin-top:0">Relais MangaDex</h3>
@@ -656,8 +664,7 @@ const OFFICIELS=[
  {n:'Chercher une édition officielle',u:t=>'https://www.google.com/search?q='+ENC('"'+t+'" official english read'),all:1}];
 let readId=null;
 const openTab=u=>window.open(u,'_blank','noopener');
-function goRead(id){openReader({libId:id,next:1})}
-function openRead(id){readId=id;const m=lib[id];
+function openRead(id){if(cfg.cur){cfg.cur=null;save()}readId=id;const m=lib[id];
  $('rTitle').textContent=m.title;$('rOut').textContent='';$('rUrl').value=m.url||'';$('rLink').parentNode.style.display=m.url?'':'none';
  $('rNext').textContent='📖 Lire le chapitre '+(m.read+1)+' ici (lecteur intégré)';
  const kr=m.country==='KR'||m.country==='CN';
@@ -916,7 +923,7 @@ function rdProg(f){$('rdProg').style.width=Math.max(0,Math.min(1,f))*100+'%'}
 function rdMsg(html){rdStop();const b=$('rdBody');b.className='';b.innerHTML='<div class="rdMsg">'+html+'</div>';b.scrollTop=0}
 function rdShow(){$('rd').hidden=false;$('rd').classList.remove('hide');$('rdMenu').hidden=true;document.body.style.overflow='hidden';
   if(!(history.state&&history.state.rd))history.pushState({rd:1},'')}
-function rdClose(fromPop){if($('rd').hidden)return;rdStop();$('rd').hidden=true;$('rdBody').innerHTML='';$('rdMenu').hidden=true;R=null;
+function rdClose(fromPop){if($('rd').hidden)return;if(R&&R.off&&cfg.cur){cfg.cur=null;save()}rdStop();$('rd').hidden=true;$('rdBody').innerHTML='';$('rdMenu').hidden=true;R=null;
   document.body.style.overflow='';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   if(!fromPop&&history.state&&history.state.rd)history.back();
   render();if($('vNews').style.display!=='none')renderNews()}
@@ -927,7 +934,7 @@ function libFor(d){const a=d.attributes,al=a.links&&a.links.al,all=Object.values
 
 /* o : {libId} depuis la bibliothèque, {md,title} depuis la recherche ; next:1 = ouvrir directement le chapitre à lire */
 async function openReader(o){
-  rdShow();const m=o.libId?lib[o.libId]:null;
+  rdShow();$('rdSel').style.display='';const m=o.libId?lib[o.libId]:null;
   R={o,libId:o.libId||null,md:o.md||(m&&m.mdId)||null,title:m?m.title:(o.title||''),chs:[],idx:-1,atc:{},gid:null};
   $('rdTitle').textContent=R.title||'Chargement…';$('rdSub').textContent='';$('rdSel').innerHTML='';$('rdP').disabled=$('rdN').disabled=true;
   rdMsg('Chargement…');const my=R;
@@ -968,7 +975,7 @@ async function rdFeed(id){
   return l.sort((a,b)=>(a.n==null)-(b.n==null)||(a.n||0)-(b.n||0))}
 function rdVer(c){const b=c.vs[0];return(R.gid&&c.vs.find(v=>v.gid===R.gid&&v.lang===b.lang&&!v.ext))||b}
 function rdFillSel(){$('rdSel').innerHTML=R.chs.map((c,i)=>`<option value="${i}">${esc(c.n==null?(c.t||'Oneshot').slice(0,18):'Ch. '+c.key)}</option>`).join('')}
-function rdStep(d){if(!R)return;const i=(R.idx<0?-1:R.idx)+d;if(i>=0&&i<R.chs.length)rdOpenCh(i)}
+function rdStep(d){if(!R)return;if(R.off){offGo(d);return}const i=(R.idx<0?-1:R.idx)+d;if(i>=0&&i<R.chs.length)rdOpenCh(i)}
 
 async function rdOpenCh(i,o={}){
   if(!R||!R.chs[i])return;
@@ -1042,7 +1049,7 @@ function rdReachedEnd(){if(!R||R.done)return;R.done=true;rdPrefetch();
     save();toast('✓ '+m.title+' : chapitre '+fmt(n)+' noté comme lu')}}
 
 function rdSeries(msg){
-  if(!R)return;rdStop();R.idx=-1;$('rdMenu').hidden=true;$('rd').classList.remove('hide');
+  if(!R||R.off)return;rdStop();R.idx=-1;$('rdMenu').hidden=true;$('rd').classList.remove('hide');
   $('rdP').disabled=$('rdN').disabled=!R.chs.length;
   $('rdSub').textContent=R.chs.length?fmt(R.chs.length)+' chapitres · '+langName():'';
   const a=R.info?R.info.attributes:{},cv=R.info&&(R.info.relationships.find(x=>x.type==='cover_art')||{}).attributes;
@@ -1080,7 +1087,7 @@ function rdRe(){if(R&&R.idx>=0&&R.at)rdRender()}
 async function rdLang(v){cfg.rdLang=v;save();if(!R||!R.md)return;const cur=R.idx>=0?R.chs[R.idx].key:null;rdMsg('Chargement…');
   try{R.chs=await rdFeed(R.md);rdFillSel();const i=cur==null?-1:R.chs.findIndex(c=>c.key===cur);if(i>=0)rdOpenCh(i);else rdSeries()}catch(e){rdErr(e,()=>rdLang(v))}}
 function rdFull(){const el=document.documentElement;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});else toast('Plein écran indisponible sur cet appareil')}
-function rdMenu(){const mn=$('rdMenu');if(!mn.hidden){mn.hidden=true;return}if(!R)return;
+function rdMenu(){const mn=$('rdMenu');if(!mn.hidden){mn.hidden=true;return}if(!R)return;if(R.off){offMenu(mn);mn.hidden=false;return}
   const c=R.idx>=0?R.chs[R.idx]:null,sel=(v,o)=>o.map(([k,t])=>`<option value="${k}"${k==v?' selected':''}>${t}</option>`).join('');
   mn.innerHTML=`<label>Affichage</label><select onchange="rdSet('mode',this.value)">${sel(R.mode,[['scroll','Défilement vertical (webtoon)'],['page','Page par page']])}</select>
    <label>Sens des pages (page par page)</label><select onchange="rdSet('dir',this.value)">${sel(R.dir,[['ltr','Gauche → droite'],['rtl','Droite → gauche (manga japonais)']])}</select>
@@ -1105,8 +1112,9 @@ function rdKey(e){const k=e.key;
 
 /* --- recherche libre --- */
 let ft;function findDeb(){clearTimeout(ft);ft=setTimeout(doFind,400)}
-function rdFindOpen(q){$('fq').value=q||'';$('fRes').innerHTML='';$('fErr').textContent='';if(!dFind.open)dFind.showModal();if(q)doFind();setTimeout(()=>$('fq').focus(),80)}
-async function doFind(){const q=$('fq').value.trim();$('fErr').textContent='';if(q.length<2){$('fRes').innerHTML='';return}
+function rdFindOpen(q){$('fq').value=q||'';$('fRes').innerHTML='';$('fOff').innerHTML='';$('fErr').textContent='';if(!dFind.open)dFind.showModal();if(q)doFind();setTimeout(()=>$('fq').focus(),80)}
+async function doFind(){const q=$('fq').value.trim();$('fErr').textContent='';$('fOff').innerHTML='';if(q.length<2){$('fRes').innerHTML='';return}
+  findOff(q);
   $('fRes').innerHTML='<div class="help">Recherche…</div>';
   try{const pr={title:q,limit:20,'includes[]':['cover_art'],'contentRating[]':RATING,'order[relevance]':'desc'};
     if($('fAv').checked){pr.hasAvailableChapters='true';pr['availableTranslatedLanguage[]']=rdLangs()}
@@ -1172,6 +1180,79 @@ function luShow(msg){
   else{$('luHead').innerHTML=`Œuvre non reconnue${guess?' : <b>'+esc(guess)+'</b>':''}.<br><small style="color:var(--mut)">Choisis-la dans ta bibliothèque ou ajoute-la. Je m'en souviendrai pour la prochaine fois.</small>`;
     $('luFind').style.display='';$('luOk').style.display='none';$('luQ').value=guess;luFilter()}
   $('luOut').textContent=msg||'';if(!dLu.open)dLu.showModal();if(m&&ch!=null&&!msg)luApply()}
+/* ===== Lecture sur les sites officiels : c'est cette page qui ouvre le chapitre, elle sait donc où tu en es =====
+   WEBTOON (wt) refuse d'être encadré : ouvert dans un onglet. WebComics (wc) s'affiche ici même. */
+let CAT=null,catP=null;
+const OFFN={wt:'WEBTOON',wc:'WebComics'};
+function loadCat(){return catP=catP||fetch('catalogue.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  CAT=['wt','wc'].flatMap(t=>d[t].map(([s,g,i,f])=>({t,s,g,i,f,k:nz(s),n:s.replace(/-s-/g,"'s ").replace(/-/g,' ').replace(/(^|\s)\S/g,c=>c.toUpperCase())})));return CAT}).catch(()=>{catP=null;return[]})}
+const offUrl=(s,n)=>s.t==='wt'?`https://www.webtoons.com/en/${s.g}/${s.s}/episode-${n}/viewer?title_no=${s.i}&episode_no=${n}`:`https://www.webcomicsapp.com/en/${s.g}/${s.s}/${n}/${s.i}`;
+const offCh=()=>R.n+(lib[R.libId].src.d||0);
+function offCands(title){if(!CAT)return[];const k=nz(title);if(k.length<3)return[];
+  const ex=CAT.filter(c=>c.k===k);
+  return ex.concat(CAT.filter(c=>c.k!==k&&c.k.length>=8&&k.length>=8&&(k.startsWith(c.k)||c.k.startsWith(k)))).slice(0,6)}
+async function goRead(id){const m=lib[id];
+  if(m.src&&m.src.t){offOpen(id,1);return}
+  if(m.src==='md'){openReader({libId:id,next:1});return}
+  if(!CAT)await loadCat();
+  if(offCands(m.title).length)srcPick(id);else openReader({libId:id,next:1})}
+/* choix du site, une seule fois par œuvre */
+let SP=null;
+function srcPick(id){const m=lib[id],l=offCands(m.title);SP={id,l};
+  $('srcT').textContent=m.title;
+  $('srcL').innerHTML=l.map((c,i)=>`<div class="res" onclick="srcSet(${i})"><div><b>${OFFN[c.t]}</b> — ${esc(c.n)}<br><small style="color:var(--mut)">${c.t==='wt'?'gratuit, s’ouvre dans un onglet au bon épisode':'s’affiche ici ; premiers chapitres gratuits, la suite s’ouvre dans l’appli ou un onglet'}</small></div></div>`).join('')
+   +`<div class="res" onclick="srcSet(-1)"><div><b>MangaDex</b><br><small style="color:var(--mut)">lecteur intégré (demande le relais)</small></div></div>`;
+  dSrc.showModal()}
+function srcSet(i){const{id,l}=SP;dSrc.close();if(i<0){lib[id].src='md';save();openReader({libId:id,next:1});return}
+  const c=l[i];lib[id].src={t:c.t,s:c.s,g:c.g,i:c.i,f:c.f};save();offOpen(id,1)}
+
+function offOpen(id,auto,n){const m=lib[id];if(!m||!m.src||!m.src.t)return;rdStop();rdShow();
+  R={off:1,libId:id,title:m.title,n:n||Math.floor(m.read)+1,chs:[],idx:-1};
+  $('rdTitle').textContent=m.title;$('rdSel').style.display='none';$('rdP').disabled=R.n<=1;$('rdN').disabled=false;
+  offRender();if(auto&&!offIn())openTab(offUrl(m.src,offCh()))}
+function offRender(){const m=lib[R.libId],s=m.src,b=$('rdBody'),u=offUrl(s,offCh());
+  cfg.cur={id:R.libId,n:R.n,at:Date.now()};save();
+  $('rdSub').textContent='Chapitre '+R.n+' · '+OFFN[s.t];$('rdP').disabled=R.n<=1;b.onclick=null;b.onscroll=null;
+  const a=(n,cls,st,js,t)=>`<a class="${cls}" style="${st}" href="${esc(offUrl(s,n+(s.d||0)))}" target="_blank" rel="noopener" onclick="${js}">${t}</a>`;
+  if(offIn()){b.className='off';
+    b.innerHTML=`<iframe id="offF" title="Chapitre ${R.n}" src="${esc(u)}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="fullscreen"></iframe>
+     <div class="offB">${a(R.n,'chip','','R.tab=1;setTimeout(offRender,300)','Page vide ? Ouvrir ↗')}<button class="primary" onclick="offDone(1)">✓ Fini · chapitre ${R.n+1} ›</button></div>`}
+  else{b.className='';b.innerHTML=`<div class="rdMsg" style="color:var(--txt)"><div style="font-size:40px">📖</div><b style="font-size:18px">Chapitre ${R.n}</b><br>
+     <span style="color:var(--mut)">Lis-le sur ${OFFN[s.t]}, puis reviens ici.</span><br><br>
+     ${a(R.n+1,'chip on','display:block;padding:14px;font-size:16px','setTimeout(()=>offDone(1,1),300)','✓ Fini · ouvrir le chapitre '+(R.n+1))}
+     <div class="row" style="justify-content:center;margin-top:10px"><button onclick="offDone(0)">✓ Fini, j'arrête là</button>${a(R.n,'chip','','','Ouvrir le chapitre '+R.n+' ↗')}</div></div>`}}
+function offTab(){R.tab=1;openTab(offUrl(lib[R.libId].src,offCh()));offRender()}
+function offMark(){const m=lib[R.libId],n=R.n;if(n<=m.read)return;
+  logCh(R.libId,n-Math.floor(m.read));m.read=n;m.fixed=true;m.edited=true;if(m.status==='plan_to_read'||m.status==='on_hold')m.status='reading';
+  save();toast('✓ '+m.title+' : chapitre '+fmt(n)+' noté comme lu')}
+/* affichable dans la page ? WebComics seulement, et seulement les chapitres gratuits */
+function offIn(){const s=lib[R.libId].src;return s.t==='wc'&&!R.tab&&offCh()<=(s.f||0)}
+function offDone(next,opened){offMark();if(!next){cfg.cur=null;save();rdClose();return}
+  R.n++;const s=lib[R.libId].src;if(!opened&&!offIn())openTab(offUrl(s,offCh()));offRender()}
+function offGo(d){const n=R.n+d;if(n<1)return;if(d>0){offDone(1);return}
+  R.n=n;const s=lib[R.libId].src;if(!offIn())openTab(offUrl(s,offCh()));offRender()}
+function offShift(d){const m=lib[R.libId];if(offCh()+d<1)return;m.src.d=(m.src.d||0)+d;save();offRender();$('rdMenu').hidden=true;rdMenu()}
+function offOther(){const id=R.libId;delete lib[id].src;cfg.cur=null;save();rdClose();setTimeout(()=>srcPick(id),60)}
+function offMenu(mn){const m=lib[R.libId],d=m.src.d||0;
+  mn.innerHTML=`<label>Aller au chapitre</label><div class="row" style="margin:0"><input id="offN" type="number" min="1" inputmode="numeric" value="${R.n}" style="flex:1;width:80px"><button onclick="const v=parseInt($('offN').value);if(v>0){R.n=v;$('rdMenu').hidden=true;offRender()}">OK</button></div>
+   <label>Le site n'affiche pas le même numéro ?</label><div class="row" style="margin:0"><button onclick="offShift(-1)">− 1</button><span class="help" style="margin:0">chapitre ${R.n} → page ${R.n+d} du site</span><button onclick="offShift(1)">+ 1</button></div>
+   <div class="row" style="margin-top:14px"><button onclick="offTab()">Ouvrir dans un onglet ↗</button><button onclick="offOther()">Changer de site</button><button onclick="rdOthers()">Autres sites ↗</button></div>
+   <div class="help">Avance avec le bouton « Fini » ou ›, pas avec les boutons du site : c'est comme ça que je note tes chapitres.</div>`}
+/* iOS peut recharger la page pendant la lecture dans l'autre onglet : on rouvre là où on en était */
+function offResume(){const c=cfg.cur;if(!c||Date.now()-c.at>12*36e5||!lib[c.id]||!lib[c.id].src||!lib[c.id].src.t)return;offOpen(c.id,0,c.n)}
+
+/* résultats officiels dans « 🔎 Lire » */
+async function findOff(q){await loadCat();if($('fq').value.trim()!==q)return;const k=nz(q);
+  const l=k.length<3||!CAT?[]:CAT.filter(c=>c.k.includes(k)).sort((a,b)=>(b.k===k)-(a.k===k)||b.k.startsWith(k)-a.k.startsWith(k)||a.k.length-b.k.length).slice(0,12);
+  window._foff=l;$('fOff').innerHTML=l.length?'<div class="help" style="margin:4px 0">Sites officiels</div>'+l.map((c,i)=>`<div class="res" onclick="offPick(${i})"><div><b>${esc(c.n)}</b><br><small style="color:var(--mut)">${OFFN[c.t]}</small></div></div>`).join(''):''}
+async function offPick(i){const c=window._foff[i],src={t:c.t,s:c.s,g:c.g,i:c.i,f:c.f};
+  let m=Object.values(lib).find(x=>(x.src&&x.src.i===c.i)||nz(x.title)===c.k);
+  if(!m){$('fOff').innerHTML='<div class="help">Ajout…</div>';
+    try{const a=await aniFind(c.n,true);if(a&&namesOf(a).includes(c.k))m=lib['a'+a.id]||toManga(a)}catch{}
+    if(!m)m={id:'o'+c.t+c.i,title:c.n,country:c.t==='wt'?'KR':'OTHER',genres:[],cover:null,total:null,status:'reading',read:0,site:OFFN[c.t],ppc:null};
+    lib[m.id]=m}
+  m.src=src;save();dFind.close();offOpen(m.id,0)}
+
 function luRecent(){const ls=lastSeen();let best=null;
   for(const m of Object.values(lib))if((m.status==='reading'||m.status==='re_reading')&&ls[m.id]&&(!best||ls[m.id]>ls[best.id]))best=m;
   return best&&best.id}
@@ -1221,4 +1302,5 @@ loadNews().then(badge).catch(()=>{});
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#lu?'))luStart()});
 if(luStart());else if(location.hash==='#stats')tab('stats');else if(location.hash==='#news')tab('news');
 render();
+loadCat();if(!dLu.open)offResume();
 </script></body></html>
