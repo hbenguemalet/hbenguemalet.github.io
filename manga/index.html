@@ -1187,6 +1187,10 @@ const OFFN={wt:'WEBTOON',wc:'WebComics'};
 function loadCat(){return catP=catP||fetch('catalogue.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   CAT=['wt','wc'].flatMap(t=>d[t].map(([s,g,i,f])=>({t,s,g,i,f,k:nz(s),n:s.replace(/-s-/g,"'s ").replace(/-/g,' ').replace(/(^|\s)\S/g,c=>c.toUpperCase())})));return CAT}).catch(()=>{catP=null;return[]})}
 const offUrl=(s,n)=>s.t==='wt'?`https://www.webtoons.com/en/${s.g}/${s.s}/episode-${n}/viewer?title_no=${s.i}&episode_no=${n}`:`https://www.webcomicsapp.com/en/${s.g}/${s.s}/${n}/${s.i}`;
+/* lien à ouvrir hors de la page. Sur téléphone/tablette, WebComics publie (balise al:ios:url) un lien qui ouvre l'appli
+   au bon chapitre ; l'adresse web, elle, ouvre l'appli sans le chapitre. */
+const MOB=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const offExt=(s,n)=>s.t==='wc'&&MOB?'https://webcomics.app/link?action='+encodeURIComponent(JSON.stringify({type:1,val:s.i+','+n,appType:0}))+'&media_source=webcomics_website&campaign_id=50001':offUrl(s,n);
 const offCh=()=>R.n+(lib[R.libId].src.d||0);
 function offCands(title){if(!CAT)return[];const k=nz(title);if(k.length<3)return[];
   const ex=CAT.filter(c=>c.k===k);
@@ -1209,11 +1213,11 @@ function srcSet(i){const{id,l}=SP;dSrc.close();if(i<0){lib[id].src='md';save();o
 function offOpen(id,auto,n){const m=lib[id];if(!m||!m.src||!m.src.t)return;rdStop();rdShow();
   R={off:1,libId:id,title:m.title,n:n||Math.floor(m.read)+1,chs:[],idx:-1};
   $('rdTitle').textContent=m.title;$('rdSel').style.display='none';$('rdP').disabled=R.n<=1;$('rdN').disabled=false;
-  offRender();if(auto&&!offIn())openTab(offUrl(m.src,offCh()))}
+  offRender();if(auto&&!offIn())openTab(offExt(m.src,offCh()))}
 function offRender(){const m=lib[R.libId],s=m.src,b=$('rdBody'),u=offUrl(s,offCh());
   cfg.cur={id:R.libId,n:R.n,at:Date.now()};save();
   $('rdSub').textContent='Chapitre '+R.n+' · '+OFFN[s.t];$('rdP').disabled=R.n<=1;b.onclick=null;b.onscroll=null;
-  const a=(n,cls,st,js,t)=>`<a class="${cls}" style="${st}" href="${esc(offUrl(s,n+(s.d||0)))}" target="_blank" rel="noopener" onclick="${js}">${t}</a>`;
+  const a=(n,cls,st,js,t)=>`<a class="${cls}" style="${st}" href="${esc(offExt(s,n+(s.d||0)))}" target="_blank" rel="noopener" onclick="${js}">${t}</a>`;
   if(offIn()){b.className='off';
     b.innerHTML=`<iframe id="offF" title="Chapitre ${R.n}" src="${esc(u)}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="fullscreen"></iframe>
      <div class="offB">${a(R.n,'chip','','R.tab=1;setTimeout(offRender,300)','Page vide ? Ouvrir ↗')}<button class="primary" onclick="offDone(1)">✓ Fini · chapitre ${R.n+1} ›</button></div>`}
@@ -1221,16 +1225,16 @@ function offRender(){const m=lib[R.libId],s=m.src,b=$('rdBody'),u=offUrl(s,offCh
      <span style="color:var(--mut)">Lis-le sur ${OFFN[s.t]}, puis reviens ici.</span><br><br>
      ${a(R.n+1,'chip on','display:block;padding:14px;font-size:16px','setTimeout(()=>offDone(1,1),300)','✓ Fini · ouvrir le chapitre '+(R.n+1))}
      <div class="row" style="justify-content:center;margin-top:10px"><button onclick="offDone(0)">✓ Fini, j'arrête là</button>${a(R.n,'chip','','','Ouvrir le chapitre '+R.n+' ↗')}</div></div>`}}
-function offTab(){R.tab=1;openTab(offUrl(lib[R.libId].src,offCh()));offRender()}
+function offTab(){R.tab=1;openTab(offExt(lib[R.libId].src,offCh()));offRender()}
 function offMark(){const m=lib[R.libId],n=R.n;if(n<=m.read)return;
   logCh(R.libId,n-Math.floor(m.read));m.read=n;m.fixed=true;m.edited=true;if(m.status==='plan_to_read'||m.status==='on_hold')m.status='reading';
   save();toast('✓ '+m.title+' : chapitre '+fmt(n)+' noté comme lu')}
 /* affichable dans la page ? WebComics seulement, et seulement les chapitres gratuits */
 function offIn(){const s=lib[R.libId].src;return s.t==='wc'&&!R.tab&&offCh()<=(s.f||0)}
 function offDone(next,opened){offMark();if(!next){cfg.cur=null;save();rdClose();return}
-  R.n++;const s=lib[R.libId].src;if(!opened&&!offIn())openTab(offUrl(s,offCh()));offRender()}
+  R.n++;const s=lib[R.libId].src;if(!opened&&!offIn())openTab(offExt(s,offCh()));offRender()}
 function offGo(d){const n=R.n+d;if(n<1)return;if(d>0){offDone(1);return}
-  R.n=n;const s=lib[R.libId].src;if(!offIn())openTab(offUrl(s,offCh()));offRender()}
+  R.n=n;const s=lib[R.libId].src;if(!offIn())openTab(offExt(s,offCh()));offRender()}
 function offShift(d){const m=lib[R.libId];if(offCh()+d<1)return;m.src.d=(m.src.d||0)+d;save();offRender();$('rdMenu').hidden=true;rdMenu()}
 function offOther(){const id=R.libId;delete lib[id].src;cfg.cur=null;save();rdClose();setTimeout(()=>srcPick(id),60)}
 function offMenu(mn){const m=lib[R.libId],d=m.src.d||0;
