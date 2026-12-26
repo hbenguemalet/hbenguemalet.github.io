@@ -74,10 +74,10 @@
   },
   "Magi: The Labyrinth of Magic": {
    "md": {
-    "miss": 1798219358
+    "miss": 1798252575
    },
    "mu": {
-    "miss": 1798219361
+    "miss": 1798252578
    },
    "warned": true
   },
@@ -121,17 +121,18 @@
   },
   "Surviving as a Fourth Class Extra in a Ruined World": {
    "md": {
-    "miss": 1798219363
+    "miss": 1798252580
    },
    "mu": {
     "id": 72004777185,
-    "last": 23.0,
+    "last": 24.0,
     "url": "https://www.mangaupdates.com/series/x2ts9nl/how-to-survive-as-a-class-4-human-in-a-doom-world"
    },
    "name": "How to Survive as a Class 4 Human in a Doom World",
    "notified": [
     22.0,
-    23.0
+    23.0,
+    24.0
    ]
   },
   "Tower of God": {
@@ -158,5 +159,5 @@
    "name": "World Trigger"
   }
  },
- "updated": "2026-12-25T22:09:38+00:00"
+ "updated": "2026-12-26T02:36:21+00:00"
 }
