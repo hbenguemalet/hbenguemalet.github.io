@@ -1280,12 +1280,16 @@ let SP=null;
 async function srcPick(id){const m=lib[id];SP={id,l:[]};$('srcT').textContent=m.title;$('srcL').innerHTML='<div class="help">Je cherche où la lire…</div>';dSrc.showModal();const my=SP;
   const [,lk]=await Promise.all([loadCat(),lkFor(m).catch(()=>[])]);if(SP!==my)return;
   const l=offCands(m.title);for(const x of lk)if(!(x.t==='wt'&&l.some(c=>c.t==='wt'&&c.i===x.i)))l.push(x);
-  const k=nz(m.title);l.sort((a,b)=>(b.t!=='lk'&&(!b.k||b.k===k))-(a.t!=='lk'&&(!a.k||a.k===k)));SP.l=l;
-  const sub=c=>c.t==='wt'?'gratuit, s’ouvre au bon épisode':c.t==='wc'?'s’ouvre au bon chapitre, dans la page ou l’appli':'s’ouvre sur la page de l’œuvre'+(c.l==='fr'?' · en français':' · en anglais');
+  const k=nz(m.title);l.sort((a,b)=>(b.t!=='lk'&&(!b.k||b.k===k))-(a.t!=='lk'&&(!a.k||a.k===k)));
+  if(/^https?:\/\//.test(m.url||''))l.unshift({t:'lk',n:'Mon lien',u:m.url,me:1});SP.l=l;
+  const sub=c=>c.me?esc(c.u.replace(/^https?:\/\/(www\.)?/,'').slice(0,60)):c.t==='wt'?'gratuit, s’ouvre au bon épisode':c.t==='wc'?'s’ouvre au bon chapitre, dans la page ou l’appli':'s’ouvre sur la page de l’œuvre'+(c.l==='fr'?' · en français':' · en anglais');
   $('srcL').innerHTML=l.map((c,i)=>`<div class="res" onclick="srcSet(${i})"><div><b>${esc(offName(c))}</b>${c.t!=='lk'?' — '+esc(c.n||m.title):''}<br><small style="color:var(--mut)">${sub(c)}</small></div></div>`).join('')
    +`<div class="res" onclick="srcSet(-1)"><div><b>MangaDex</b><br><small style="color:var(--mut)">lecteur intégré (demande le relais)</small></div></div>`
    +(l.length?'':'<div class="help">Aucun lecteur officiel trouvé pour ce titre.</div>')
+   +`<div class="row" style="margin:10px 0 0"><input id="srcU" type="url" placeholder="Ou colle ton propre lien : https://…" autocomplete="off" style="flex:1;min-width:0"><button onclick="srcMine()">OK</button></div>`
    +`<button style="width:100%;margin-top:8px" onclick="dSrc.close();openRead(SP.id)">Autres sites ↗</button>`}
+function srcMine(){const u=$('srcU').value.trim();if(!/^https?:\/\/\S+$/.test(u)){toast('Le lien doit commencer par http');return}
+  lib[SP.id].url=u;SP.l=[{t:'lk',n:'Mon lien',u}];srcSet(0)}
 function srcSet(i){const{id,l}=SP;dSrc.close();if(i<0){lib[id].src='md';save();openReader({libId:id,next:1});return}
   const c=l[i];lib[id].src=c.t==='lk'?{t:'lk',n:c.n,u:c.u}:{t:c.t,s:c.s,g:c.g,i:c.i,f:c.f};save();offOpen(id,1)}
 
