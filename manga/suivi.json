@@ -74,10 +74,10 @@
   },
   "Magi: The Labyrinth of Magic": {
    "md": {
-    "miss": 1798569831
+    "miss": 1798614523
    },
    "mu": {
-    "miss": 1798569834
+    "miss": 1798614526
    },
    "warned": true
   },
@@ -95,7 +95,7 @@
   "One Piece": {
    "md": {
     "id": "a1c7c817-4e59-43b7-9365-09675a149a6f",
-    "last": 1202.0
+    "last": 1202.5
    },
    "mu": {
     "id": 55099564912,
@@ -104,7 +104,8 @@
    },
    "name": "One Piece",
    "notified": [
-    1202.0
+    1202.0,
+    1202.5
    ]
   },
   "Red Storm": {
@@ -121,7 +122,7 @@
   },
   "Surviving as a Fourth Class Extra in a Ruined World": {
    "md": {
-    "miss": 1798569836
+    "miss": 1798614528
    },
    "mu": {
     "id": 72004777185,
@@ -159,5 +160,5 @@
    "name": "World Trigger"
   }
  },
- "updated": "2026-12-30T00:24:41+00:00"
+ "updated": "2026-12-30T07:08:48+00:00"
 }
